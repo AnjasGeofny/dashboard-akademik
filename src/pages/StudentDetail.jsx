@@ -1,0 +1,130 @@
+import { useMemo } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useFilters } from '../context/FilterContext';
+import { ArrowLeft, User, Award, CalendarCheck, AlertTriangle } from 'lucide-react';
+import { students } from '../data/students';
+import { classes } from '../data/classes';
+import { subjects } from '../data/subjects';
+import {
+  getEnrichedStudents,
+  getScoreTrend,
+  getStudentSubjectScores,
+  getStudentAttendance,
+  getAttendanceSummary,
+} from '../utils/calculations';
+import KPICard from '../components/cards/KPICard';
+import ChartContainer from '../components/charts/ChartContainer';
+import LineChart from '../components/charts/LineChart';
+import BarChart from '../components/charts/BarChart';
+import DonutChart from '../components/charts/DonutChart';
+import StatusBadge from '../components/tables/StatusBadge';
+
+export default function StudentDetail() {
+  const { studentId } = useParams();
+  const { filters } = useFilters();
+  const navigate = useNavigate();
+  const semesterId = filters.semester;
+
+  const student = students.find((s) => s.id === studentId);
+  const cls = classes.find((c) => c.id === student?.class_id);
+
+  const enriched = useMemo(
+    () => getEnrichedStudents(semesterId).find((s) => s.id === studentId),
+    [semesterId, studentId]
+  );
+
+  const trendData = useMemo(
+    () => getScoreTrend(studentId),
+    [studentId]
+  );
+
+  const subjectScores = useMemo(
+    () => getStudentSubjectScores(studentId, semesterId, subjects).filter((s) => s.score !== null),
+    [studentId, semesterId]
+  );
+
+  const attRecords = useMemo(
+    () => getStudentAttendance(studentId, semesterId),
+    [studentId, semesterId]
+  );
+
+  const attSummary = useMemo(() => getAttendanceSummary(attRecords), [attRecords]);
+
+  const attendanceDonut = useMemo(() => [
+    { label: 'Hadir', value: attSummary.hadir, color: '#10b981' },
+    { label: 'Izin', value: attSummary.izin, color: '#3b82f6' },
+    { label: 'Sakit', value: attSummary.sakit, color: '#f59e0b' },
+    { label: 'Alpha', value: attSummary.alpha, color: '#ef4444' },
+  ], [attSummary]);
+
+  if (!student || !enriched) {
+    return (
+      <div className="text-center py-12 text-text-muted">
+        <p>Siswa tidak ditemukan</p>
+        <Link to="/students" className="text-primary text-sm mt-2 inline-block">Kembali</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 page-active">
+      {/* Back */}
+      <button
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-2 text-sm text-text-secondary hover:text-primary transition-colors"
+      >
+        <ArrowLeft size={16} />
+        Kembali
+      </button>
+
+      {/* Student Profile */}
+      <div className="bg-card rounded-xl border border-border p-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center">
+            <User size={28} className="text-primary" />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-xl font-bold text-text-primary">{student.name}</h2>
+            <p className="text-sm text-text-secondary">
+              Kelas {cls?.name} • NIS: {student.nis}
+            </p>
+          </div>
+          <StatusBadge status={enriched.status} />
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KPICard title="Rata-rata Nilai" value={enriched.avgScore.toFixed(1)} icon={Award} color="primary" />
+        <KPICard title="Nilai Tertinggi" value={enriched.highestScore} icon={Award} color="success" />
+        <KPICard title="Kehadiran" value={`${enriched.attendancePct}%`} icon={CalendarCheck} color="accent" />
+        <KPICard
+          title="Status"
+          value={enriched.status}
+          icon={AlertTriangle}
+          color={enriched.status === 'Baik' ? 'success' : enriched.status === 'Perlu Dipantau' ? 'warning' : 'danger'}
+        />
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <ChartContainer title="Perkembangan Nilai" subtitle="Rata-rata nilai per semester">
+          <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" />
+        </ChartContainer>
+        <ChartContainer title="Rekap Kehadiran" subtitle="Distribusi kehadiran semester ini" height={280}>
+          <DonutChart data={attendanceDonut} />
+        </ChartContainer>
+      </div>
+
+      <ChartContainer title="Nilai per Mata Pelajaran" subtitle="Semester saat ini" height={320}>
+        <BarChart
+          data={subjectScores}
+          xKey="subject"
+          yKey="score"
+          color={(d) => d.score >= 75 ? '#2d5a8e' : '#ef4444'}
+          yLabel="Nilai"
+        />
+      </ChartContainer>
+    </div>
+  );
+}

@@ -1,0 +1,3 @@
+# Normalize line endings: LF in repo, checkout native
+* text=auto eol=lf
+*.svg text

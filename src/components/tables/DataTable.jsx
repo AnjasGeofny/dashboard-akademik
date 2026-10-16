@@ -1,0 +1,118 @@
+import { useState, useMemo } from 'react';
+import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+
+export default function DataTable({ columns, data, onRowClick, emptyMessage = 'Tidak ada data' }) {
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowsPerPage = 10;
+
+  const handleSort = (key) => {
+    setSortConfig((prev) => {
+      if (prev.key === key) {
+        return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, direction: 'asc' };
+    });
+  };
+
+  const sortedData = useMemo(() => {
+    if (!sortConfig.key) return data;
+    return [...data].sort((a, b) => {
+      const aVal = a[sortConfig.key];
+      const bVal = b[sortConfig.key];
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortConfig.direction === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+      const aStr = String(aVal).toLowerCase();
+      const bStr = String(bVal).toLowerCase();
+      return sortConfig.direction === 'asc'
+        ? aStr.localeCompare(bStr)
+        : bStr.localeCompare(aStr);
+    });
+  }, [data, sortConfig]);
+
+  const totalPages = Math.ceil(sortedData.length / rowsPerPage);
+  const paginatedData = sortedData.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
+  );
+
+  const SortIcon = ({ colKey }) => {
+    if (sortConfig.key !== colKey) return <ChevronsUpDown size={12} className="text-text-muted" />;
+    return sortConfig.direction === 'asc'
+      ? <ChevronUp size={12} className="text-primary" />
+      : <ChevronDown size={12} className="text-primary" />;
+  };
+
+  if (!data || data.length === 0) {
+    return (
+      <div className="bg-card rounded-xl border border-border p-8 text-center text-text-muted text-sm">
+        {emptyMessage}
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-xl border border-border overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="data-table">
+          <thead>
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  onClick={() => col.sortable !== false && handleSort(col.key)}
+                  className={col.sortable === false ? 'cursor-default' : ''}
+                >
+                  <div className="flex items-center gap-1.5">
+                    {col.label}
+                    {col.sortable !== false && <SortIcon colKey={col.key} />}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {paginatedData.map((row, i) => (
+              <tr
+                key={row.id || i}
+                onClick={() => onRowClick && onRowClick(row)}
+                className={onRowClick ? 'cursor-pointer' : ''}
+              >
+                {columns.map((col) => (
+                  <td key={col.key}>
+                    {col.render ? col.render(row[col.key], row) : row[col.key]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border-light text-sm">
+          <span className="text-text-muted text-xs">
+            Menampilkan {(currentPage - 1) * rowsPerPage + 1}-{Math.min(currentPage * rowsPerPage, sortedData.length)} dari {sortedData.length}
+          </span>
+          <div className="flex gap-1">
+            {Array.from({ length: totalPages }, (_, i) => (
+              <button
+                key={i}
+                onClick={() => setCurrentPage(i + 1)}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  currentPage === i + 1
+                    ? 'bg-primary text-white'
+                    : 'text-text-secondary hover:bg-primary-50'
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
