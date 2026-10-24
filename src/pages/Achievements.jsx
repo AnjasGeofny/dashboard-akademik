@@ -487,6 +487,8 @@ export default function Achievements() {
   const [notice, setNotice] = useState('');
   // Pengelola mencari siswa dulu sebelum melihat prestasinya
   const [query, setQuery] = useState('');
+  // Guru & pengelola memilih kelas dulu lewat kartu sebelum mencari siswa
+  const [selectedClassId, setSelectedClassId] = useState(null);
   const [classFilter, setClassFilter] = useState('all');
   const [page, setPage] = useState(1);
   const PER_PAGE = 12;
@@ -620,6 +622,32 @@ export default function Achievements() {
           </div>
         </section>
 
+        {/* Pilih kelas dulu lewat kartu sebelum mencari siswa */}
+        {!selectedClassId && (
+          <section aria-label="Pilih kelas" className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center gap-2">
+              <Users size={16} className="text-primary" />
+              <h2 className="text-sm font-semibold">Pilih Kelas</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {classes.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => { setSelectedClassId(c.id); setClassFilter(c.id); setQuery(''); setPage(1); }}
+                  className="flex min-h-11 flex-col items-start rounded-xl border border-border bg-bg p-4 text-left hover:border-primary-light hover:bg-primary-50/50 transition-colors"
+                >
+                  <span className="text-sm font-bold text-text-primary">Kelas {c.name}</span>
+                  <span className="mt-1 text-xs text-text-secondary">{visibleStudents.filter((s) => s.class_id === c.id).length} siswa</span>
+                  <span className="mt-0.5 text-[11px] text-text-muted">Wali kelas: {c.wali_kelas}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {selectedClassId && (
+        <>
         {/* Pencarian siswa */}
         <section aria-label="Cari siswa" className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -648,6 +676,13 @@ export default function Achievements() {
                 {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
+            <button
+              type="button"
+              onClick={() => { setSelectedClassId(null); setClassFilter('all'); setQuery(''); setPage(1); }}
+              className="inline-flex min-h-11 items-center gap-2 self-end rounded-lg px-3 text-xs font-semibold text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
+            >
+              ← Ganti kelas
+            </button>
           </div>
 
           {searchResults.length === 0 ? (
@@ -719,6 +754,8 @@ export default function Achievements() {
             </>
           )}
         </section>
+        </>
+        )}
       </div>
     );
   }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Download, ExternalLink, FileText, FolderOpen, Save, Search, UserSearch } from 'lucide-react';
+import { ChevronRight, Download, ExternalLink, FileText, FolderOpen, Save, Search, UserSearch, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
@@ -88,6 +88,7 @@ export default function Documents() {
   const visibleStudents = canViewAll ? students : students.filter((student) => user?.student_ids?.includes(student.id));
   const [selectedId, setSelectedId] = useState('');
   // Pengelola & guru memilih siswa lewat pencarian; siswa langsung ke datanya sendiri
+  const [selectedClassId, setSelectedClassId] = useState(null);
   const [query, setQuery] = useState('');
   const [classFilter, setClassFilter] = useState('all');
   const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
@@ -135,6 +136,11 @@ export default function Documents() {
   const totalPages = Math.max(1, Math.ceil(searchResults.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const pagedResults = searchResults.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const classStudentCount = useMemo(() => {
+    const counts = {};
+    for (const s of visibleStudents) counts[s.class_id] = (counts[s.class_id] || 0) + 1;
+    return counts;
+  }, [visibleStudents]);
 
   function saveDocument(type, url) {
     if (!canManage || !student) return false;
@@ -156,8 +162,32 @@ export default function Documents() {
         <p className="mt-2 text-sm text-blue-100">Akses dan unduh E-Ijazah serta hasil TKA {canViewAll ? 'siswa' : 'anak Anda'}.</p>
       </section>
 
+      {/* Pengelola & guru: pilih kelas dulu lewat kartu */}
+      {canViewAll && !selectedClassId && (
+        <section aria-label="Pilih kelas" className="space-y-4 rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center gap-2">
+            <Users size={16} className="text-primary" />
+            <h2 className="text-sm font-semibold">Pilih Kelas</h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {classes.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => { setSelectedClassId(c.id); setClassFilter(c.id); setQuery(''); setPage(1); }}
+                className="flex min-h-11 flex-col items-start rounded-xl border border-border bg-bg p-4 text-left hover:border-primary-light hover:bg-primary-50/50 transition-colors"
+              >
+                <span className="text-sm font-bold text-text-primary">Kelas {c.name}</span>
+                <span className="mt-1 text-xs text-text-secondary">{classStudentCount[c.id] || 0} siswa</span>
+                <span className="mt-0.5 text-[11px] text-text-muted">Wali kelas: {c.wali_kelas}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Pengelola & guru: pilih siswa lewat pencarian dulu */}
-      {canViewAll && !student && (
+      {canViewAll && selectedClassId && !student && (
         <section aria-label="Cari siswa" className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div className="flex flex-col gap-3 sm:flex-row">
             <label className="flex-1 text-xs font-medium text-text-secondary">
@@ -185,6 +215,13 @@ export default function Documents() {
                 {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
+            <button
+              type="button"
+              onClick={() => { setSelectedClassId(null); setClassFilter('all'); setQuery(''); setPage(1); }}
+              className="inline-flex min-h-11 items-center gap-2 self-end rounded-lg px-3 text-xs font-semibold text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
+            >
+              ← Ganti kelas
+            </button>
             <div className="flex items-end" role="group" aria-label="Urutkan siswa">
               <label className="text-xs font-medium text-text-secondary sm:w-48">
                 Urutkan
@@ -293,7 +330,7 @@ export default function Documents() {
             {canViewAll && (
               <button
                 type="button"
-                onClick={() => { setSelectedId(''); setQuery(''); setClassFilter('all'); setPage(1); }}
+                onClick={() => { setSelectedId(''); setSelectedClassId(null); setQuery(''); setClassFilter('all'); setPage(1); }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-50 transition-colors"
               >
                 <UserSearch size={15} /> Cari siswa lain
