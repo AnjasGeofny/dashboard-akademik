@@ -77,10 +77,14 @@ flowchart LR
 
     UC6 -. include .-> UC15
     UC8 -. include .-> UC15
+    UC8 -. include .-> UC16
+    UC9 -. include .-> UC15
     UC9 -. include .-> UC16
     UC10 -. include .-> UC15
     UC10 -. include .-> UC17
+    UC11 -. include .-> UC15
     UC11 -. include .-> UC16
+    UC11 -. include .-> UC17
 ```
 
 **Konvensi saat menggambar ulang (UML standar):**
@@ -109,7 +113,7 @@ flowchart LR
 | UC-13 | Terima Notifikasi Monitoring | Pengelola | Ikon lonceng Header menampilkan jumlah siswa "Perlu Perhatian"/"Perlu Dipantau" pada semester aktif. | — |
 | UC-14 | Lihat Dashboard Saya (Nilai & Kehadiran) | Siswa (Orang Tua) | Menampilkan KPI anak (rata-rata, kehadiran, poin), tren nilai, nilai per mapel, rekap kehadiran, dan mapel yang perlu diperhatikan. | — |
 | UC-15 | Pilih Kelas | (Use case pendukung) | Memilih kelas lewat kartu kelas (nama, jumlah siswa, wali kelas) sebelum daftar siswa tampil. | «include» dari UC-06, UC-08, UC-09, UC-10, UC-11 |
-| UC-16 | Cari Siswa / Alumni | (Use carian pendukung) | Pencarian nama/NIS dengan sorting dan pagination di dalam kelas/angkatan terpilih. | «include» dari UC-08, UC-09, UC-11 |
+| UC-16 | Cari Siswa / Alumni | (Use case pendukung) | Pencarian nama/NIS dengan sorting dan pagination di dalam kelas/angkatan terpilih. | «include» dari UC-08, UC-09, UC-11 |
 | UC-17 | Pilih Angkatan Alumni | (Use case pendukung) | Memilih angkatan lulusan lewat kartu tahun untuk menampilkan dokumen alumni. | «include» dari UC-10, UC-11 (mode alumni) |
 
 ---
