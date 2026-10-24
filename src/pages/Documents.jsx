@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Download, ExternalLink, FileText, FolderOpen, Save } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ChevronRight, Download, ExternalLink, FileText, FolderOpen, Save, Search, UserSearch } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
@@ -87,6 +87,12 @@ export default function Documents() {
   const canViewAll = canManage || user?.role === 'teacher';
   const visibleStudents = canViewAll ? students : students.filter((student) => user?.student_ids?.includes(student.id));
   const [selectedId, setSelectedId] = useState('');
+  // Pengelola & guru memilih siswa lewat pencarian; siswa langsung ke datanya sendiri
+  const [query, setQuery] = useState('');
+  const [classFilter, setClassFilter] = useState('all');
+  const [sortConfig, setSortConfig] = useState({ key: 'name', direction: 'asc' });
+  const [page, setPage] = useState(1);
+  const PER_PAGE = 9;
   const [documents, setDocuments] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey) || '{}');
@@ -95,8 +101,40 @@ export default function Documents() {
       return {};
     }
   });
-  const student = visibleStudents.find((item) => item.id === selectedId) || visibleStudents[0];
+  const student = canViewAll
+    ? visibleStudents.find((item) => item.id === selectedId)
+    : (visibleStudents.find((item) => item.id === selectedId) || visibleStudents[0]);
   const studentClass = classes.find((item) => item.id === student?.class_id);
+
+  // Pencarian: nama, NIS, atau kelas; lalu urutkan dan haluskan
+  const searchResults = useMemo(() => {
+    if (!canViewAll) return [];
+    const q = query.trim().toLowerCase();
+    const filtered = visibleStudents.filter((s) => {
+      if (classFilter !== 'all' && s.class_id !== classFilter) return false;
+      if (!q) return true;
+      const cls = classes.find((c) => c.id === s.class_id);
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.nis.includes(q) ||
+        (cls?.name || '').toLowerCase().includes(q)
+      );
+    });
+    return [...filtered].sort((a, b) => {
+      const dir = sortConfig.direction === 'asc' ? 1 : -1;
+      if (sortConfig.key === 'class') {
+        const aName = (classes.find((c) => c.id === a.class_id)?.name || '').toLowerCase();
+        const bName = (classes.find((c) => c.id === b.class_id)?.name || '').toLowerCase();
+        return aName.localeCompare(bName) * dir || a.name.localeCompare(b.name);
+      }
+      if (sortConfig.key === 'nis') return (a.nis.localeCompare(b.nis)) * dir;
+      return a.name.localeCompare(b.name) * dir;
+    });
+  }, [canViewAll, visibleStudents, query, classFilter, sortConfig]);
+
+  const totalPages = Math.max(1, Math.ceil(searchResults.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedResults = searchResults.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   function saveDocument(type, url) {
     if (!canManage || !student) return false;
@@ -117,6 +155,134 @@ export default function Documents() {
         <h1 className="text-2xl font-semibold">Dokumen Akademik</h1>
         <p className="mt-2 text-sm text-blue-100">Akses dan unduh E-Ijazah serta hasil TKA {canViewAll ? 'siswa' : 'anak Anda'}.</p>
       </section>
+
+      {/* Pengelola & guru: pilih siswa lewat pencarian dulu */}
+      {canViewAll && !student && (
+        <section aria-label="Cari siswa" className="space-y-4 rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <label className="flex-1 text-xs font-medium text-text-secondary">
+              Cari siswa
+              <div className="relative mt-1">
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                  placeholder="Nama, NIS, atau kelas"
+                  aria-label="Cari siswa berdasarkan nama, NIS, atau kelas"
+                  className="h-11 w-full rounded-lg border border-border bg-bg pl-9 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light"
+                />
+              </div>
+            </label>
+            <label className="text-xs font-medium text-text-secondary sm:w-56">
+              Kelas
+              <select
+                value={classFilter}
+                onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
+                className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text-primary"
+              >
+                <option value="all">Semua Kelas</option>
+                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end" role="group" aria-label="Urutkan siswa">
+              <label className="text-xs font-medium text-text-secondary sm:w-48">
+                Urutkan
+                <select
+                  value={`${sortConfig.key}-${sortConfig.direction}`}
+                  onChange={(e) => {
+                    const [key, direction] = e.target.value.split('-');
+                    setSortConfig({ key, direction });
+                    setPage(1);
+                  }}
+                  className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text-primary"
+                >
+                  <option value="name-asc">Nama A-Z</option>
+                  <option value="name-desc">Nama Z-A</option>
+                  <option value="nis-asc">NIS naik</option>
+                  <option value="nis-desc">NIS turun</option>
+                  <option value="class-asc">Kelas A-Z</option>
+                  <option value="class-desc">Kelas Z-A</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {searchResults.length === 0 ? (
+            <div className="rounded-xl border border-border bg-bg p-8 text-center text-sm text-text-muted">
+              {query.trim() || classFilter !== 'all'
+                ? 'Tidak ada siswa yang cocok dengan pencarian.'
+                : 'Belum ada siswa terdaftar.'}
+            </div>
+          ) : (
+            <>
+              <p className="text-xs text-text-secondary">
+                Menampilkan {(safePage - 1) * PER_PAGE + 1}-{Math.min(safePage * PER_PAGE, searchResults.length)} dari {searchResults.length} siswa
+              </p>
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {pagedResults.map((s) => {
+                  const cls = classes.find((c) => c.id === s.class_id);
+                  return (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(s.id)}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left hover:border-primary-100 hover:bg-primary-50/50 transition-colors"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-sidebar">{s.name.charAt(0)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-text-primary">{s.name}</span>
+                          <span className="block text-xs text-text-secondary">NIS: {s.nis} · {cls?.name || 'Tidak terdaftar'}</span>
+                        </span>
+                        <ChevronRight size={16} className="shrink-0 text-text-muted" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {totalPages > 1 && (
+                <nav aria-label="Halaman pencarian siswa" className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage === 1}
+                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
+                  >
+                    ← Sebelumnya
+                  </button>
+                  <div className="flex flex-wrap gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setPage(i + 1)}
+                        aria-label={`Halaman ${i + 1}`}
+                        aria-current={safePage === i + 1 ? 'page' : undefined}
+                        className={`inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-3 text-xs font-medium transition-colors ${
+                          safePage === i + 1
+                            ? 'bg-primary text-white'
+                            : 'text-text-secondary hover:bg-primary-50'
+                        }`}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage === totalPages}
+                    className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
+                  >
+                    Berikutnya →
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {student ? (
         <>
           <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -124,13 +290,14 @@ export default function Documents() {
               <h2 className="font-semibold">{student.name}</h2>
               <p className="mt-1 text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || 'Tidak terdaftar'}</p>
             </div>
-            {visibleStudents.length > 1 && (
-              <label className="text-xs font-medium text-text-secondary sm:max-w-xs">
-                Pilih siswa
-                <select value={student.id} onChange={(event) => setSelectedId(event.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-text-primary">
-                  {visibleStudents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.nis}</option>)}
-                </select>
-              </label>
+            {canViewAll && (
+              <button
+                type="button"
+                onClick={() => { setSelectedId(''); setQuery(''); setClassFilter('all'); setPage(1); }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-50 transition-colors"
+              >
+                <UserSearch size={15} /> Cari siswa lain
+              </button>
             )}
           </section>
           <div className="grid gap-5 xl:grid-cols-2">
