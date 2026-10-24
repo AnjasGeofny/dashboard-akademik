@@ -30,7 +30,7 @@ export default function ClassPerformance() {
     [semesterId, gradeLevel]
   );
 
-  // KPIs
+  // KPI
   const allGrades = useMemo(() => {
     let fg = grades.filter((g) => g.semester_id === semesterId);
     if (gradeLevel) {
@@ -51,7 +51,7 @@ export default function ClassPerformance() {
     [semesterId, gradeLevel]
   );
 
-  // Chart data
+  // Data chart
   const rankingData = useMemo(
     () => classData.map((c) => ({ label: c.name, avg: c.avg })),
     [classData]
@@ -62,7 +62,7 @@ export default function ClassPerformance() {
     [classData]
   );
 
-  // Table columns
+  // Kolom tabel
   const columns = [
     { key: 'name', label: 'Kelas' },
     { key: 'studentCount', label: 'Jumlah Siswa' },
@@ -73,10 +73,10 @@ export default function ClassPerformance() {
   ];
 
   return (
-    <div className="space-y-6 page-active">
+    <div className="space-y-6">
       <FilterBar showSubject={false} showClass={false} showGradeLevel />
 
-      {/* KPIs */}
+      {/* Kartu KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard title="Rata-rata Sekolah" value={schoolAvg.toFixed(1)} icon={Award} color="primary" />
         <KPICard
@@ -96,7 +96,7 @@ export default function ClassPerformance() {
         <KPICard title="Mencapai Standar" value={`${standardPct}%`} icon={Target} color="accent" subtitle="≥ 75 rata-rata" />
       </div>
 
-      {/* Charts */}
+      {/* Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartContainer title="Ranking Performa Kelas" subtitle="Berdasarkan rata-rata nilai" height={classData.length * 50 + 40}>
           <HorizontalBarChart
@@ -118,7 +118,7 @@ export default function ClassPerformance() {
         </ChartContainer>
       </div>
 
-      {/* Table */}
+      {/* Tabel */}
       <div>
         <h3 className="text-sm font-semibold text-text-primary mb-3">Performa per Kelas</h3>
         <DataTable

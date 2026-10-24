@@ -2,7 +2,7 @@
  * Data prestasi siswa (dummy).
  * - academic: riwayat prestasi akademik (peringkat kelas, olimpiade akademik, dsb).
  * - nonAcademic: riwayat prestasi non-akademik (lomba olahraga, seni, organisasi, dll) beserta sertifikat.
- * - religious: catatan pemantauan keagamaan Islam (hafalan juz, hadis, imam salat) — bukan prestasi,
+ * - religious: catatan pemantauan keagamaan Islam (hafalan juz, hadis, imam salat), bukan prestasi,
  *   melainkan fitur monitoring/pemantauan aktivitas ibadah siswa.
  */
 
@@ -16,7 +16,7 @@ export const academicCategories = [
 ];
 
 export const academicAchievements = [
-  { id: 'aa-001', student_id: 's-001', title: 'Olimpiade Sains Nasional — Matematika', category: 'olimpiade', level: 'Provinsi', rank: 'Medali Perak', organizer: 'Puspresnas Kemendikdasmen', date: '2026-05-22', certificate: { type: 'demo', name: 'Sertifikat (contoh demo)' } },
+  { id: 'aa-001', student_id: 's-001', title: 'Olimpiade Sains Nasional Matematika', category: 'olimpiade', level: 'Provinsi', rank: 'Medali Perak', organizer: 'Puspresnas Kemendikdasmen', date: '2026-05-22', certificate: { type: 'demo', name: 'Sertifikat (contoh demo)' } },
   { id: 'aa-002', student_id: 's-001', title: 'Peringkat 1 Paralel Kelas X', category: 'peringkat', level: 'Sekolah', rank: 'Juara 1', organizer: 'SMA Patra Dharma', date: '2026-06-30', certificate: null },
   { id: 'aa-003', student_id: 's-002', title: 'Lomba Karya Tulis Ilmiah Pelajar', category: 'karya-ilmiah', level: 'Kota', rank: 'Juara 2', organizer: 'Dinas Pendidikan Kota Balikpapan', date: '2026-04-10', certificate: { type: 'demo', name: 'Sertifikat (contoh demo)' } },
   { id: 'aa-004', student_id: 's-015', title: 'Olimpiade Fisika Antar-SMA', category: 'olimpiade', level: 'Kota', rank: 'Juara 3', organizer: 'SMAN 1 Balikpapan', date: '2026-03-15', certificate: { type: 'demo', name: 'Sertifikat (contoh demo)' } },

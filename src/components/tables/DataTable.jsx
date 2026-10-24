@@ -63,12 +63,28 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  onClick={() => col.sortable !== false && handleSort(col.key)}
+                  aria-sort={
+                    col.sortable === false
+                      ? undefined
+                      : sortConfig.key === col.key
+                        ? sortConfig.direction === 'asc' ? 'ascending' : 'descending'
+                        : 'none'
+                  }
                   className={col.sortable === false ? 'cursor-default' : ''}
                 >
                   <div className="flex items-center gap-1.5">
-                    {col.label}
-                    {col.sortable !== false && <SortIcon colKey={col.key} />}
+                    {col.sortable === false ? (
+                      col.label
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSort(col.key)}
+                        className="-mx-2 inline-flex min-h-11 items-center gap-1.5 px-2"
+                      >
+                        {col.label}
+                        <SortIcon colKey={col.key} />
+                      </button>
+                    )}
                   </div>
                 </th>
               ))}
@@ -79,6 +95,17 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
               <tr
                 key={row.id || i}
                 onClick={() => onRowClick && onRowClick(row)}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
                 className={onRowClick ? 'cursor-pointer' : ''}
               >
                 {columns.map((col) => (
@@ -101,7 +128,8 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
               <button
                 key={i}
                 onClick={() => setCurrentPage(i + 1)}
-                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                aria-label={`Halaman ${i + 1}`}
+                className={`inline-flex h-11 min-w-11 items-center justify-center rounded px-3 text-xs font-medium transition-colors ${
                   currentPage === i + 1
                     ? 'bg-primary text-white'
                     : 'text-text-secondary hover:bg-primary-50'

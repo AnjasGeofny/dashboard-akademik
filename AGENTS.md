@@ -43,7 +43,7 @@ src/
 │   ├── tables/        # DataTable, StatusBadge
 │   ├── cards/         # KPICard
 │   └── charts/        # BarChart, LineChart, DonutChart, dll (D3 manual)
-├── hooks/             # useMediaQuery, useResizeObserver (responsivitas chart)
+├── hooks/             # useResizeObserver (responsivitas chart)
 └── utils/
     ├── calculations.js # Seluruh logika agregasi/analitik (rata-rata, tren, distribusi, status siswa)
     ├── formatters.js   # formatNumber, formatPercentage, formatChange
@@ -52,11 +52,11 @@ src/
 
 ### Peran & Hak Akses (penting)
 
-Role: `management`, `student`. **Tidak ada role "parent" terpisah** — orang tua memakai akun siswa yang sama. `AuthContext` hanya pernah menetapkan dua role itu (dari `managementUsers` / `studentAccounts`); role `teacher` muncul di `allowedRoles` beberapa route dan Sidebar, **tapi belum ada kredensial guru** — tambahkan hanya bila akun teacher benar-benar diimplementasikan. Gating di `App.jsx` via `ProtectedRoute allowedRoles={[...]}`:
+Role: `management`, `teacher`, `student`. **Tidak ada role "parent" terpisah** — orang tua memakai akun siswa yang sama. `AuthContext` menetapkan role dari data akun di `src/data/students.js` (`managementUsers` / `teacherUsers` / `studentAccounts`). Gating di `App.jsx` via `ProtectedRoute allowedRoles={[...]}`:
 
-- `management`: semua route (`/`, `/academic`, `/attendance`, `/class`, `/students`, `/data-management`, dll.)
-- `teacher` & `student`: `/documents`, `/achievements`
-- `student`: `/my-dashboard` (ParentDashboard)
+- `management` (pengelola: Kepala Sekolah/TU/Kurikulum): semua route termasuk `/data-management`, kelola prestasi (`Achievements`) dan tautan dokumen (`Documents`). Login demo: `admin`/`admin123` dan `pengelola`/`pengelola123` (keduanya role `management`).
+- `teacher` (guru/tenaga kependidikan): semua halaman view (`/`, `/academic`, `/attendance`, `/class`, `/students`, `/class/:classId`, `/students/:studentId`, `/documents`, `/achievements`) **tanpa** `/data-management`, dan di Prestasi/Dokumen hanya bisa melihat (tanpa tombol tambah/hapus/simpan tautan).
+- `student`: `/my-dashboard` (ParentDashboard), `/documents`, `/achievements` (hanya data siswa sendiri).
 
 Saat menambah route baru, WAJIB bungkus dengan `ProtectedRoute` dan daftarkan role yang boleh akses.
 
@@ -85,3 +85,18 @@ Chart D3 manual di `src/components/charts/`, dibungkus `ChartContainer` + `useRe
 - Data impur CSV di `DataManagement.jsx` baru mengubah state lokal, belum persisten — jangan klaim sebaliknya.
 - Penyimpanan dokumen (E-Ijazah/TKA) hanya berupa tautan Google Drive; validasi tautan lewat `driveFileId()` di `utils/drive.js` (hanya `https://drive.google.com/file/d/...`, `/open`, `/uc`).
 - `README.md` masih template default Vite — bukan sumber kebenaran proyek ini.
+
+<!-- antislop:start -->
+## antislop
+For UI, copy, people, mobile layout, or code comments work, read these installed skill files directly (use these paths even if a same-named global skill exists):
+- Core filter, always on: `antislop`: `.opencode/skills/antislop/SKILL.md`
+- UI / visual: `antislop-ui`: `.opencode/skills/antislop-ui/SKILL.md`
+- Copy & text: `antislop-copywriting`: `.opencode/skills/antislop-copywriting/SKILL.md`
+- People: `antislop-human`: `.opencode/skills/antislop-human/SKILL.md`
+- Mobile / responsive: `antislop-layoutmobile`: `.opencode/skills/antislop-layoutmobile/SKILL.md`
+- Code comments: `antislop-code`: `.opencode/skills/antislop-code/SKILL.md`
+Before starting, follow the core's "Two Usage Modes" section in strict order: explicit session instruction first, then global preference, then ask. A session instruction always wins. For a resolved mode, say `antislop active: <mode> (session override).` or `antislop active: <mode> (global preference).` once before presenting findings or making edits, using the actual mode and source. Acknowledging the user's request without naming the source does not replace this notice.
+Only an explicit choice of antislop during or after selects a session mode. A request to review, audit, or avoid file edits does not select a mode; read the global preference in that case. Another skill's mode does not select antislop's mode.
+If the mode is unresolved, ask during/after and end the response; wait for the answer before any UI review, planning, or concept. For read-only tasks, put the active-mode notice only at the start of the final answer, never in progress messages. For editing tasks, announce before the first edit and omit it from the final answer.
+To update antislop later: `npx antislop-ai --update`, or run `npx antislop-ai` and pick Overwrite them.
+<!-- antislop:end -->

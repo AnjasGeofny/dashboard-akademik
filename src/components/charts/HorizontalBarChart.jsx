@@ -54,7 +54,7 @@ export default function HorizontalBarChart({ data, labelKey, valueKey, color = '
     // Color scale
     const colorScale = d3.scaleLinear()
       .domain([d3.min(sorted, (d) => d[valueKey]), d3.max(sorted, (d) => d[valueKey])])
-      .range(['#7bb3e8', color]);
+      .range(['#2b7dd6', color]);
 
     const tooltip = d3.select(tooltipRef.current);
 

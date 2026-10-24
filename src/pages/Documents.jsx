@@ -37,7 +37,7 @@ function DocumentCard({ type, studentId, savedUrl, canManage, onSave }) {
   }
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-5">
+    <article className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-5">
       <div className="flex items-start gap-3">
         <div className="rounded-xl bg-primary-50 p-3 text-primary"><FileText size={24} /></div>
         <div>
@@ -56,10 +56,10 @@ function DocumentCard({ type, studentId, savedUrl, canManage, onSave }) {
       )}
       {isAvailable ? (
         <div className="flex flex-wrap gap-3">
-          <a href={isDemo ? demoUrl : `https://drive.google.com/uc?export=download&id=${fileId}`} download={isDemo ? 'E-Ijazah-Ahmad-Rizki-Pratama-DEMO.svg' : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-light">
+          <a href={isDemo ? demoUrl : `https://drive.google.com/uc?export=download&id=${fileId}`} download={isDemo ? 'E-Ijazah-Ahmad-Rizki-Pratama-DEMO.svg' : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-light">
             <Download size={16} /> Unduh {type.title}
           </a>
-          <a href={isDemo ? demoUrl : `https://drive.google.com/file/d/${fileId}/view`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-50">
+          <a href={isDemo ? demoUrl : `https://drive.google.com/file/d/${fileId}/view`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-50">
             <ExternalLink size={16} /> Lihat dokumen
           </a>
         </div>
@@ -71,9 +71,9 @@ function DocumentCard({ type, studentId, savedUrl, canManage, onSave }) {
           <label htmlFor={`${studentId}-${type.id}`} className="block text-xs font-semibold text-text-secondary">Tautan file Google Drive</label>
           <input id={`${studentId}-${type.id}`} type="url" value={url} onChange={(event) => { setUrl(event.target.value); setMessage(''); setError(''); }} placeholder="https://drive.google.com/file/d/.../view" className="w-full rounded-xl border border-border px-3 py-2.5 text-sm" />
           <p className="text-[11px] text-text-secondary">Kosongkan lalu simpan untuk menghapus tautan.</p>
-          <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-100"><Save size={15} /> Simpan tautan</button>
+          <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-100"><Save size={15} /> Simpan tautan</button>
           {error && <p role="alert" className="text-xs text-danger">{error}</p>}
-          {message && <p role="status" className="text-xs text-success">{message}</p>}
+          {message && <p role="status" className="text-xs text-green-700">{message}</p>}
         </form>
       )}
     </article>
@@ -82,8 +82,10 @@ function DocumentCard({ type, studentId, savedUrl, canManage, onSave }) {
 
 export default function Documents() {
   const { user } = useAuth();
-  const canManage = ['management', 'teacher'].includes(user?.role);
-  const visibleStudents = canManage ? students : students.filter((student) => user?.student_ids?.includes(student.id));
+  // Guru melihat semua siswa; simpan tautan hanya pengelola
+  const canManage = user?.role === 'management';
+  const canViewAll = canManage || user?.role === 'teacher';
+  const visibleStudents = canViewAll ? students : students.filter((student) => user?.student_ids?.includes(student.id));
   const [selectedId, setSelectedId] = useState('');
   const [documents, setDocuments] = useState(() => {
     try {
@@ -113,20 +115,20 @@ export default function Documents() {
       <section className="rounded-2xl bg-primary p-6 text-white sm:p-8">
         <FolderOpen size={28} className="mb-3 text-accent" />
         <h1 className="text-2xl font-semibold">Dokumen Akademik</h1>
-        <p className="mt-2 text-sm text-blue-100">Akses dan unduh E-Ijazah serta hasil TKA {canManage ? 'siswa' : 'anak Anda'}.</p>
+        <p className="mt-2 text-sm text-blue-100">Akses dan unduh E-Ijazah serta hasil TKA {canViewAll ? 'siswa' : 'anak Anda'}.</p>
       </section>
       {student ? (
         <>
-          <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-semibold">{student.name}</h2>
-              <p className="mt-1 text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || '—'}</p>
+              <p className="mt-1 text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || 'Tidak terdaftar'}</p>
             </div>
             {visibleStudents.length > 1 && (
               <label className="text-xs font-medium text-text-secondary sm:max-w-xs">
                 Pilih siswa
                 <select value={student.id} onChange={(event) => setSelectedId(event.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-text-primary">
-                  {visibleStudents.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.nis}</option>)}
+                  {visibleStudents.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.nis}</option>)}
                 </select>
               </label>
             )}
@@ -137,7 +139,7 @@ export default function Documents() {
           <p className="text-xs text-text-secondary">Dokumen sekolah menggunakan Google Drive dan mengikuti izin akses file. E-Ijazah berlabel demo adalah file contoh untuk mencoba pratinjau dan unduhan.</p>
           {canManage && <p className="rounded-xl border border-gold-100 bg-gold-50 p-4 text-xs text-amber-800">Mode prototipe: tautan tersimpan di browser ini, belum tersinkron ke perangkat lain. Pastikan akun Google penerima diberi akses ke file.</p>}
         </>
-      ) : <div className="rounded-2xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>}
+      ) : <div className="rounded-xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>}
     </div>
   );
 }

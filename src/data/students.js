@@ -3,9 +3,11 @@
  *
  * Catatan Role:
  * - "student" = akun siswa. Satu akun per siswa, bisa diakses juga oleh orang tua.
- *   Tidak ada role "parent" terpisah — orang tua menggunakan akun siswa yang sama.
- * - "management" = akun pengelola (Kepala Sekolah, TU, Kurikulum).
- * - "teacher" = akun guru.
+ *   Tidak ada role "parent" terpisah; orang tua menggunakan akun siswa yang sama.
+ * - "management" = akun pengelola (Kepala Sekolah, TU, Kurikulum): melihat
+ *   seluruh dashboard dan mengelola data (impor, prestasi, dokumen).
+ * - "teacher" = akun guru (tenaga kependidikan): melihat dashboard, tanpa
+ *   hak kelola data.
  */
 
 export const students = [
@@ -65,7 +67,7 @@ export const students = [
 ];
 
 /**
- * Akun siswa untuk login. Satu akun per siswa — orang tua dan siswa
+ * Akun siswa untuk login. Satu akun per siswa; orang tua dan siswa
  * mengakses dashboard yang sama melalui akun ini.
  */
 export const studentAccounts = [
@@ -74,7 +76,15 @@ export const studentAccounts = [
 
 export const managementUsers = [
   { id: 'm-001', name: 'Dr. Hj. Suryani, M.Pd.', role: 'Kepala Sekolah', username: 'admin', password: 'admin123' },
+  { id: 'm-002', name: 'Bagian Kurikulum', role: 'Kurikulum', username: 'pengelola', password: 'pengelola123' },
 ];
 
-// Keep backward compatibility — export as `parents` still works for code that hasn't been updated yet
+/**
+ * Akun guru: hanya melihat dashboard, tidak mengelola data.
+ */
+export const teacherUsers = [
+  { id: 't-001', name: 'Bambang Sutrisno, S.Pd.', role: 'Guru', username: 'guru', password: 'guru123' },
+];
+
+// Kompatibilitas mundur: ekspor `parents` tetap berfungsi untuk kode lama yang belum diperbarui
 export const parents = studentAccounts;

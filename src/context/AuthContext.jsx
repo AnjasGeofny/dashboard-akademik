@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { managementUsers, studentAccounts } from '../data/students';
+import { managementUsers, teacherUsers, studentAccounts } from '../data/students';
 
 const AuthContext = createContext(null);
 
@@ -13,6 +13,15 @@ export function AuthProvider({ children }) {
     );
     if (mgmt) {
       setUser({ ...mgmt, role: 'management' });
+      return { success: true };
+    }
+
+    // Check teacher accounts (tenaga kependidikan: lihat dashboard saja)
+    const teacher = teacherUsers.find(
+      (u) => u.username === username && u.password === password
+    );
+    if (teacher) {
+      setUser({ ...teacher, role: 'teacher' });
       return { success: true };
     }
 

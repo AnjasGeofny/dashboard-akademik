@@ -70,7 +70,7 @@ export default function BarChart({ data, xKey, yKey, color = '#003572', yLabel =
         .attr('y', -40)
         .attr('x', -height / 2)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#8896a7')
+        .attr('fill', '#5f6f84')
         .attr('font-size', '11px')
         .attr('font-family', 'Poppins, sans-serif')
         .text(yLabel);

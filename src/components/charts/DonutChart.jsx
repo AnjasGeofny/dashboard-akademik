@@ -87,7 +87,7 @@ export default function DonutChart({ data }) {
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('dy', '1.3em')
-      .attr('fill', '#8896a7')
+      .attr('fill', '#5f6f84')
       .attr('font-size', '11px')
       .attr('font-family', 'Poppins, sans-serif')
       .attr('font-weight', '500')

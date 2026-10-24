@@ -23,7 +23,7 @@ function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={user.role === 'student' ? '/my-dashboard' : user.role === 'teacher' ? '/documents' : '/'} replace />;
+    return <Navigate to={user.role === 'student' ? '/my-dashboard' : '/'} replace />;
   }
 
   return children;
@@ -51,17 +51,18 @@ function AppRoutes() {
       >
         <Route path="documents" element={<ProtectedRoute allowedRoles={['management', 'teacher', 'student']}><Documents /></ProtectedRoute>} />
         <Route path="achievements" element={<ProtectedRoute allowedRoles={['management', 'teacher', 'student']}><Achievements /></ProtectedRoute>} />
-        {/* Management Routes */}
-        <Route index element={<ProtectedRoute allowedRoles={['management']}><Overview /></ProtectedRoute>} />
-        <Route path="academic" element={<ProtectedRoute allowedRoles={['management']}><AcademicPerformance /></ProtectedRoute>} />
-        <Route path="attendance" element={<ProtectedRoute allowedRoles={['management']}><Attendance /></ProtectedRoute>} />
-        <Route path="class" element={<ProtectedRoute allowedRoles={['management']}><ClassPerformance /></ProtectedRoute>} />
-        <Route path="class/:classId" element={<ProtectedRoute allowedRoles={['management']}><ClassDetail /></ProtectedRoute>} />
-        <Route path="students" element={<ProtectedRoute allowedRoles={['management']}><StudentMonitoring /></ProtectedRoute>} />
-        <Route path="students/:studentId" element={<ProtectedRoute allowedRoles={['management']}><StudentDetail /></ProtectedRoute>} />
+        {/* Route view: pengelola & guru; guru hanya lihat (gating kelola di tiap halaman) */}
+        <Route index element={<ProtectedRoute allowedRoles={['management', 'teacher']}><Overview /></ProtectedRoute>} />
+        <Route path="academic" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><AcademicPerformance /></ProtectedRoute>} />
+        <Route path="attendance" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><Attendance /></ProtectedRoute>} />
+        <Route path="class" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><ClassPerformance /></ProtectedRoute>} />
+        <Route path="class/:classId" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><ClassDetail /></ProtectedRoute>} />
+        <Route path="students" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><StudentMonitoring /></ProtectedRoute>} />
+        <Route path="students/:studentId" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><StudentDetail /></ProtectedRoute>} />
+        {/* Impor data hanya pengelola */}
         <Route path="data-management" element={<ProtectedRoute allowedRoles={['management']}><DataManagement /></ProtectedRoute>} />
 
-        {/* Student Routes (akun siswa — diakses oleh siswa & orang tua) */}
+        {/* Route siswa (akun siswa: diakses oleh siswa & orang tua) */}
         <Route path="my-dashboard" element={<ProtectedRoute allowedRoles={['student']}><ParentDashboard /></ProtectedRoute>} />
       </Route>
 

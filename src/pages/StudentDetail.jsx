@@ -67,17 +67,17 @@ export default function StudentDetail() {
   }
 
   return (
-    <div className="space-y-6 page-active">
-      {/* Back */}
+    <div className="space-y-6">
+      {/* Tombol kembali */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-sm text-text-secondary hover:text-primary transition-colors"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-text-secondary hover:text-primary hover:bg-primary-50 transition-colors"
       >
         <ArrowLeft size={16} />
         Kembali
       </button>
 
-      {/* Student Profile */}
+      {/* Profil siswa */}
       <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center">
@@ -93,7 +93,7 @@ export default function StudentDetail() {
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* Kartu KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard title="Rata-rata Nilai" value={enriched.avgScore.toFixed(1)} icon={Award} color="primary" />
         <KPICard title="Nilai Tertinggi" value={enriched.highestScore} icon={Award} color="success" />
@@ -106,7 +106,7 @@ export default function StudentDetail() {
         />
       </div>
 
-      {/* Charts */}
+      {/* Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartContainer title="Perkembangan Nilai" subtitle="Rata-rata nilai per semester">
           <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" />

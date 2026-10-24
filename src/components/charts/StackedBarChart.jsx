@@ -49,7 +49,7 @@ export default function StackedBarChart({ data, xKey, keys = ['hadir', 'izin', '
 
     const color = d3.scaleOrdinal()
       .domain(labels)
-      .range(labels.map((l) => COLORS[l] || '#8896a7'));
+      .range(labels.map((l) => COLORS[l] || '#5f6f84'));
 
     // Grid
     g.append('g')

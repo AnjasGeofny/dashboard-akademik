@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { GraduationCap, Eye, EyeOff, LogIn, Phone, ArrowLeft } from 'lucide-react';
 
+// TODO: ganti dengan nomor WhatsApp Tata Usaha sekolah yang sebenarnya sebelum rilis
 const hotlineUrl = 'https://wa.me/6281234567890';
 
 export default function Login() {
@@ -32,7 +33,7 @@ export default function Login() {
   return (
     <div className="login-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md relative z-10">
-        {/* Login Card */}
+        {/* Kartu login */}
         <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/15 p-8 shadow-2xl">
           {/* Logo */}
           <div className="text-center mb-8">
@@ -61,7 +62,7 @@ export default function Login() {
                   autoComplete="username"
                   value={recoveryUsername}
                   onChange={(event) => setRecoveryUsername(event.target.value)}
-                  className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent text-sm"
+                  className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent text-sm"
                   placeholder="Masukkan NISN atau username"
                   aria-describedby="recovery-help"
                 />
@@ -93,7 +94,7 @@ export default function Login() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white
-                           placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-accent/50
+                           placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-accent/50
                            focus:border-accent transition-all text-sm font-medium"
                 placeholder="Masukkan NISN atau username"
                 required
@@ -108,7 +109,7 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-4 py-3 bg-white/8 border border-white/15 rounded-xl text-white
-                             placeholder-white/25 focus:outline-none focus:ring-2 focus:ring-accent/50
+                             placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-accent/50
                              focus:border-accent transition-all text-sm font-medium pr-11"
                   placeholder="Masukkan password"
                   required
@@ -116,7 +117,8 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/35 hover:text-white/70 transition-colors"
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition-colors"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -159,45 +161,53 @@ export default function Login() {
           </form>
           )}
 
-          {/* Hotline - sesuai catatan.md */}
+          {/* Hotline, sesuai catatan.md */}
           <div className="mt-5 pt-4 border-t border-white/10 text-center">
             <a
               href={hotlineUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-[11px] text-white/50 hover:text-accent transition-colors font-medium"
+              className="inline-flex items-center gap-2 text-[11px] text-white/70 hover:text-accent transition-colors font-medium"
             >
               <Phone size={12} />
               Butuh bantuan? Hubungi Tata Usaha
             </a>
           </div>
 
-          {/* Demo credentials */}
+          {/* Kredensial demo */}
           {!showRecovery && <div className="mt-5 pt-5 border-t border-white/10">
-            <p className="text-[11px] text-white/35 mb-3 text-center font-semibold uppercase tracking-wider">Demo</p>
+            <p className="text-[11px] text-white/60 mb-3 text-center font-semibold uppercase tracking-wider">Demo</p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 onClick={() => { setUsername('admin'); setPassword('admin123'); }}
                 className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/8
-                           text-xs text-white/55 hover:text-white/80 transition-all text-left"
+                           text-xs text-white/70 hover:text-white transition-all text-left"
               >
                 <p className="font-semibold">Pengelola</p>
-                <p className="text-white/35 mt-0.5">admin / admin123</p>
+                <p className="text-white/60 mt-0.5">admin / admin123</p>
+              </button>
+              <button
+                onClick={() => { setUsername('guru'); setPassword('guru123'); }}
+                className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/8
+                           text-xs text-white/70 hover:text-white transition-all text-left"
+              >
+                <p className="font-semibold">Guru</p>
+                <p className="text-white/60 mt-0.5">guru / guru123</p>
               </button>
               <button
                 onClick={() => { setUsername('siswa'); setPassword('siswa123'); }}
                 className="px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/8
-                           text-xs text-white/55 hover:text-white/80 transition-all text-left"
+                           text-xs text-white/70 hover:text-white transition-all text-left"
               >
                 <p className="font-semibold">Siswa</p>
-                <p className="text-white/35 mt-0.5">siswa / siswa123</p>
+                <p className="text-white/60 mt-0.5">siswa / siswa123</p>
               </button>
             </div>
           </div>}
         </div>
 
-        <p className="text-center text-[10px] text-white/25 mt-6 font-medium">
-          © 2025 SMA Patra Dharma Balikpapan — Capstone Project
+        <p className="text-center text-[10px] text-white/60 mt-6 font-medium">
+          © 2025 SMA Patra Dharma Balikpapan · Capstone Project
         </p>
       </div>
     </div>

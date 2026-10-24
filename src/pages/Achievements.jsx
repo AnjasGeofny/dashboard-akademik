@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Award, BookOpen, BookOpenCheck, Download, ExternalLink, Eye, FileText, Gift, GraduationCap,
-  Landmark, Medal, Moon, Plus, ScrollText, Sparkles, Star, Trash, Trophy, Upload, Users, X,
+  Award, BookOpenCheck, Download, ExternalLink, Eye, FileText, Gift, GraduationCap,
+  Landmark, Medal, Moon, Plus, ScrollText, Search, Star, Trash, Trophy, Upload, UserSearch, Users, X, ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { students } from '../data/students';
@@ -19,7 +19,7 @@ import {
 import { driveFileId } from '../utils/drive';
 
 const storageKey = 'simonaka-achievements-v2';
-const MAX_FILE_SIZE = 1024 * 1024; // 1 MB — dibatasi karena disimpan di localStorage (prototipe)
+const MAX_FILE_SIZE = 1024 * 1024; // 1 MB: dibatasi karena disimpan di localStorage (prototipe)
 const ALLOWED_MIME = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
 const demoCertificateUrl = `${import.meta.env.BASE_URL}achievements/sertifikat-demo.svg`;
 const todayIso = new Date().toISOString().slice(0, 10);
@@ -98,7 +98,7 @@ function loadStore() {
   }
 }
 
-/* ------------------------- certificate modal ------------------------ */
+/* Modal pratinjau sertifikat */
 
 function CertificateModal({ item, onClose }) {
   const cert = item.certificate;
@@ -159,11 +159,11 @@ function CertificateModal({ item, onClose }) {
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-accent-dark">Sertifikat</p>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-800">Sertifikat</p>
             <h2 id="certificate-title" className="truncate text-base font-semibold">{item.title}</h2>
             <p className="text-xs text-text-secondary">{item.rank} · Tingkat {item.level} · {formatDate(item.date)}</p>
           </div>
-          <button id="close-certificate" type="button" onClick={onClose} aria-label="Tutup pratinjau" className="rounded-lg p-2 text-text-secondary hover:bg-primary-50 hover:text-primary">
+          <button id="close-certificate" type="button" onClick={onClose} aria-label="Tutup pratinjau" className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-primary-50 hover:text-primary">
             <X size={18} />
           </button>
         </div>
@@ -183,7 +183,7 @@ function CertificateModal({ item, onClose }) {
   );
 }
 
-/* ------------------------------ forms ------------------------------ */
+/* Formulir tambah data */
 
 const inputClass = 'mt-1 block w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm text-text-primary focus:border-primary-light';
 const labelClass = 'block text-xs font-semibold text-text-secondary';
@@ -250,18 +250,18 @@ function AchievementForm({ type, onSubmit, onCancel }) {
       organizer: form.organizer.trim().slice(0, 120),
       certificate,
     });
-    if (!ok) setError('Data gagal disimpan. Penyimpanan browser mungkin penuh — coba file yang lebih kecil atau gunakan tautan Drive.');
+    if (!ok) setError('Data gagal disimpan. Penyimpanan browser mungkin penuh; coba file yang lebih kecil atau gunakan tautan Drive.');
   }
 
   const borderColor = isAcademic ? 'border-primary-100 bg-primary-50/40' : 'border-amber-200 bg-gold-50/40';
 
   return (
-    <form onSubmit={handleSubmit} className={`achv-pop grid gap-4 rounded-2xl border ${borderColor} p-5 sm:grid-cols-2`}>
+    <form onSubmit={handleSubmit} className={`achv-pop grid gap-4 rounded-xl border ${borderColor} p-5 sm:grid-cols-2`}>
       <h3 className="text-sm font-semibold sm:col-span-2">
         {isAcademic ? 'Tambah Prestasi Akademik' : 'Tambah Prestasi Non-Akademik'}
       </h3>
       <label className={`${labelClass} sm:col-span-2`}>{isAcademic ? 'Nama kompetisi / kegiatan akademik' : 'Nama lomba / kegiatan'}
-        <input id="achv-title" value={form.title} onChange={update('title')} placeholder={isAcademic ? 'cth. Olimpiade Sains Nasional — Matematika' : 'cth. Lomba Futsal Pelajar Antar-SMA'} className={inputClass} required />
+        <input id="achv-title" value={form.title} onChange={update('title')} placeholder={isAcademic ? 'cth. Olimpiade Sains Nasional Matematika' : 'cth. Lomba Futsal Pelajar Antar-SMA'} className={inputClass} required />
       </label>
       <label className={labelClass}>Kategori
         <select id="achv-category" value={form.category} onChange={update('category')} className={inputClass}>
@@ -344,7 +344,7 @@ function ReligiousForm({ onSubmit, onCancel }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="achv-pop grid gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="achv-pop grid gap-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 sm:grid-cols-2">
       <h3 className="text-sm font-semibold sm:col-span-2">Catat Aktivitas Keagamaan</h3>
       <label className={labelClass}>Jenis aktivitas
         <select id="ra-category" value={form.category} onChange={update('category')} className={inputClass}>
@@ -367,7 +367,7 @@ function ReligiousForm({ onSubmit, onCancel }) {
         <input id="ra-reward" value={form.reward} onChange={update('reward')} placeholder="cth. Piagam Tahfidz Juz 27" className={inputClass} />
       </label>
       <p className="flex items-center gap-2 text-xs text-emerald-800 sm:col-span-2">
-        <Sparkles size={14} /> Poin otomatis: <strong>+{preview} poin</strong> ({cat.pointsPerUnit} poin per {cat.unit})
+        Poin otomatis: <strong>+{preview} poin</strong> ({cat.pointsPerUnit} poin per {cat.unit})
       </p>
       {error && <p role="alert" className="text-xs text-danger sm:col-span-2">{error}</p>}
       <div className="flex flex-wrap gap-3 sm:col-span-2">
@@ -378,7 +378,7 @@ function ReligiousForm({ onSubmit, onCancel }) {
   );
 }
 
-/* --------------------------- sub components --------------------------- */
+/* Komponen pendukung halaman */
 
 function CategoryChips({ idPrefix, items, value, onChange, counts }) {
   return (
@@ -390,7 +390,7 @@ function CategoryChips({ idPrefix, items, value, onChange, counts }) {
           type="button"
           aria-pressed={value === c.id}
           onClick={() => onChange(c.id)}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all
             ${value === c.id ? 'border-primary bg-primary text-white shadow-md shadow-primary/20' : 'border-border bg-card text-text-secondary hover:border-primary-100 hover:text-primary'}`}
         >
           {c.label}
@@ -403,7 +403,7 @@ function CategoryChips({ idPrefix, items, value, onChange, counts }) {
 
 function EmptyState({ icon: Icon, text }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
       <div className="rounded-full bg-bg p-4 text-text-muted"><Icon size={26} /></div>
       <p className="text-sm text-text-secondary">{text}</p>
     </div>
@@ -412,7 +412,7 @@ function EmptyState({ icon: Icon, text }) {
 
 function StatCard({ icon: Icon, label, value, hint, tone }) {
   return (
-    <div className="card-hover rounded-2xl border border-border bg-card p-4">
+    <div className="rounded-xl border border-border bg-card p-4">
       <div className={`mb-3 inline-flex rounded-xl p-2.5 ${tone}`}><Icon size={18} /></div>
       <p className="text-2xl font-bold leading-none text-text-primary">{value}</p>
       <p className="mt-1.5 text-xs font-medium text-text-secondary">{label}</p>
@@ -425,12 +425,12 @@ function StatCard({ icon: Icon, label, value, hint, tone }) {
 function AchievementList({ items, categoryList, canManage, onView, onRemove, storeKey }) {
   return (
     <ul className="grid gap-4 xl:grid-cols-2">
-      {items.map((item, index) => {
+      {items.map((item) => {
         const tone = medalStyle[medalTone(item.rank)];
         const category = categoryList.find((c) => c.id === item.category);
         return (
-          <li key={item.id} className="card-hover fade-slide-up flex gap-4 rounded-2xl border border-border bg-card p-5" style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}>
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md ${tone.icon}`}>
+          <li key={item.id} className="flex gap-4 rounded-xl border border-border bg-card p-5">
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br shadow-md ${tone.icon}`}>
               <Medal size={22} />
             </div>
             <div className="min-w-0 flex-1 space-y-3">
@@ -444,7 +444,7 @@ function AchievementList({ items, categoryList, canManage, onView, onRemove, sto
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {item.certificate ? (
-                  <button id={`view-cert-${item.id}`} type="button" onClick={() => onView(item)} className="inline-flex items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-100">
+                  <button id={`view-cert-${item.id}`} type="button" onClick={() => onView(item)} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-100">
                     <Eye size={15} /> Lihat sertifikat
                   </button>
                 ) : (
@@ -452,7 +452,7 @@ function AchievementList({ items, categoryList, canManage, onView, onRemove, sto
                 )}
                 {item.certificate?.type === 'demo' && <span className="text-[11px] text-text-muted">(contoh demo)</span>}
                 {canManage && (
-                  <button type="button" onClick={() => onRemove(storeKey, item.id)} aria-label={`Hapus prestasi ${item.title}`} className="ml-auto rounded-lg p-2 text-text-muted hover:bg-danger-light hover:text-danger">
+                  <button type="button" onClick={() => onRemove(storeKey, item.id)} aria-label={`Hapus prestasi ${item.title}`} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted hover:bg-danger-light hover:text-danger">
                     <Trash size={15} />
                   </button>
                 )}
@@ -469,10 +469,12 @@ function AchievementList({ items, categoryList, canManage, onView, onRemove, sto
 
 export default function Achievements() {
   const { user } = useAuth();
-  const canManage = ['management', 'teacher'].includes(user?.role);
+  // Guru melihat semua siswa; kelola data hanya pengelola
+  const canManage = user?.role === 'management';
+  const canViewAll = canManage || user?.role === 'teacher';
   const visibleStudents = useMemo(
-    () => (canManage ? students : students.filter((s) => user?.student_ids?.includes(s.id))),
-    [canManage, user],
+    () => (canViewAll ? students : students.filter((s) => user?.student_ids?.includes(s.id))),
+    [canViewAll, user],
   );
   const [selectedId, setSelectedId] = useState('');
   const [store, setStore] = useState(loadStore);
@@ -483,12 +485,19 @@ export default function Achievements() {
   const [viewing, setViewing] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [notice, setNotice] = useState('');
+  // Pengelola mencari siswa dulu sebelum melihat prestasinya
+  const [query, setQuery] = useState('');
+  const [classFilter, setClassFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const PER_PAGE = 12;
 
-  const student = visibleStudents.find((s) => s.id === selectedId) || visibleStudents[0];
+  const student = canViewAll
+    ? visibleStudents.find((s) => s.id === selectedId)
+    : (visibleStudents.find((s) => s.id === selectedId) || visibleStudents[0]);
   const studentClass = classes.find((c) => c.id === student?.class_id);
-  const subject = canManage ? 'siswa' : 'Anda';
+  const subject = canViewAll ? 'siswa' : 'Anda';
 
-  /* filtered lists */
+  /* Daftar hasil filter */
   const academic = useMemo(
     () => store.academic.filter((i) => i.student_id === student?.id).sort((a, b) => b.date.localeCompare(a.date)),
     [store, student],
@@ -571,27 +580,161 @@ export default function Achievements() {
     setNotice('');
   }
 
-  if (!student) {
-    return <div className="rounded-2xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>;
+  // Hasil pencarian siswa untuk pengelola (nama, NIS, atau kelas)
+  const searchResults = useMemo(() => {
+    if (!canViewAll) return [];
+    const q = query.trim().toLowerCase();
+    return visibleStudents.filter((s) => {
+      if (classFilter !== 'all' && s.class_id !== classFilter) return false;
+      if (!q) return true;
+      const cls = classes.find((c) => c.id === s.class_id);
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.nis.includes(q) ||
+        (cls?.name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [canViewAll, visibleStudents, query, classFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(searchResults.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedResults = searchResults.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  if (!student && !canViewAll) {
+    return <div className="rounded-xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>;
   }
 
   const tierProgress = stats.nextTier ? Math.round((stats.points / stats.nextTier.minPoints) * 100) : 100;
 
+  // Pengelola belum memilih siswa: tampilkan pencarian siswa dulu
+  if (!student) {
+    return (
+      <div className="space-y-6">
+        {/* Banner halaman */}
+        <section className="achv-hero relative overflow-hidden rounded-2xl p-6 text-white sm:p-8">
+          <div className="relative z-10">
+            <h1 className="text-2xl font-semibold sm:text-3xl">Prestasi & Pemantauan Siswa</h1>
+            <p className="mt-2 max-w-xl text-sm text-blue-100">
+              Cari siswa terlebih dahulu untuk melihat {canManage ? 'dan mengelola ' : ''}prestasi akademik, non-akademik, serta pemantauan ibadahnya.
+            </p>
+          </div>
+        </section>
+
+        {/* Pencarian siswa */}
+        <section aria-label="Cari siswa" className="space-y-4 rounded-xl border border-border bg-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <label className="flex-1 text-xs font-medium text-text-secondary">
+              Cari siswa
+              <div className="relative mt-1">
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                  placeholder="Nama, NIS, atau kelas"
+                  aria-label="Cari siswa berdasarkan nama, NIS, atau kelas"
+                  className="h-11 w-full rounded-lg border border-border bg-bg pl-9 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary-light"
+                />
+              </div>
+            </label>
+            <label className="text-xs font-medium text-text-secondary sm:w-56">
+              Kelas
+              <select
+                value={classFilter}
+                onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
+                className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text-primary"
+              >
+                <option value="all">Semua Kelas</option>
+                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </label>
+          </div>
+
+          {searchResults.length === 0 ? (
+            <EmptyState icon={UserSearch} text={query.trim() || classFilter !== 'all' ? 'Tidak ada siswa yang cocok dengan pencarian.' : 'Belum ada siswa terdaftar.'} />
+          ) : (
+            <>
+            <p className="text-xs text-text-secondary">
+              Menampilkan {(safePage - 1) * PER_PAGE + 1}-{Math.min(safePage * PER_PAGE, searchResults.length)} dari {searchResults.length} siswa
+            </p>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {pagedResults.map((s) => {
+                const cls = classes.find((c) => c.id === s.class_id);
+                return (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedId(s.id); setShowForm(false); setNotice(''); }}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left hover:border-primary-100 hover:bg-primary-50/50 transition-colors"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-sidebar">{s.name.charAt(0)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-text-primary">{s.name}</span>
+                        <span className="block text-xs text-text-secondary">NIS: {s.nis} · {cls?.name || 'Tidak terdaftar'}</span>
+                      </span>
+                      <ChevronRight size={16} className="shrink-0 text-text-muted" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {totalPages > 1 && (
+              <nav aria-label="Halaman pencarian siswa" className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage === 1}
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
+                >
+                  ← Sebelumnya
+                </button>
+                <div className="flex flex-wrap gap-1">
+                  {Array.from({ length: totalPages }, (_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setPage(i + 1)}
+                      aria-label={`Halaman ${i + 1}`}
+                      aria-current={safePage === i + 1 ? 'page' : undefined}
+                      className={`inline-flex h-11 min-w-11 items-center justify-center rounded-lg px-3 text-xs font-medium transition-colors ${
+                        safePage === i + 1
+                          ? 'bg-primary text-white'
+                          : 'text-text-secondary hover:bg-primary-50'
+                      }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage === totalPages}
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
+                >
+                  Berikutnya →
+                </button>
+              </nav>
+            )}
+            </>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 page-active">
-      {/* Hero */}
+    <div className="space-y-6">
+      {/* Banner halaman */}
       <section className="achv-hero relative overflow-hidden rounded-2xl p-6 text-white sm:p-8">
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-accent-light backdrop-blur">
-              <Trophy size={14} /> Prestasi & Pemantauan
-            </div>
             <h1 className="text-2xl font-semibold sm:text-3xl">Prestasi & Pemantauan Siswa</h1>
             <p className="mt-2 max-w-xl text-sm text-blue-100">
               Kelola prestasi akademik & non-akademik {subject}, serta pantau aktivitas keagamaan seperti hafalan Al-Qur'an, bacaan hadis, dan tugas imam salat.
             </p>
           </div>
-          <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur">
+          <div className="flex items-center gap-4 rounded-xl bg-white/10 p-4 backdrop-blur">
             <div className="flex flex-col items-center gap-1">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15">
                 <Trophy size={26} className="text-accent-light" />
@@ -611,37 +754,38 @@ export default function Achievements() {
         </div>
       </section>
 
-      {/* Student info / selector */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+      {/* Info siswa / pemilih siswa */}
+      <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-sm font-bold text-sidebar">{student.name.charAt(0)}</div>
           <div>
             <h2 className="font-semibold">{student.name}</h2>
-            <p className="text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || '—'}</p>
+            <p className="text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || 'Tidak terdaftar'}</p>
           </div>
         </div>
-        {visibleStudents.length > 1 && (
-          <label className="text-xs font-medium text-text-secondary sm:w-72">
-            Pilih siswa
-            <select id="achievement-student-select" value={student.id} onChange={(e) => { setSelectedId(e.target.value); setShowForm(false); setNotice(''); }} className="mt-1 block w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm text-text-primary">
-              {visibleStudents.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.nis}</option>)}
-            </select>
-          </label>
+        {canViewAll && (
+          <button
+            type="button"
+            onClick={() => { setSelectedId(''); setQuery(''); setClassFilter('all'); setShowForm(false); setNotice(''); }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-xs font-semibold text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
+          >
+            <UserSearch size={15} /> Cari siswa lain
+          </button>
         )}
       </section>
 
-      {/* Stats */}
+      {/* Statistik */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard icon={GraduationCap} label="Prestasi Akademik" value={academic.length} hint={`Total prestasi bidang akademik`} tone="bg-primary-50 text-primary" />
-        <StatCard icon={Trophy} label="Prestasi Non-Akademik" value={nonAcademic.length} hint={`Tingkat tertinggi: ${stats.highestLevel}`} tone="bg-gold-100 text-accent-dark" />
+        <StatCard icon={Trophy} label="Prestasi Non-Akademik" value={nonAcademic.length} hint={`Tingkat tertinggi: ${stats.highestLevel}`} tone="bg-gold-100 text-amber-800" />
         <StatCard icon={BookOpenCheck} label="Hafalan Al-Qur'an" value={`${stats.juz} juz`} hint={`dari 30 juz`} tone="bg-emerald-50 text-emerald-700" />
         <StatCard icon={Users} label="Menjadi imam salat" value={`${stats.imam}×`} hint="salat berjamaah" tone="bg-orange-50 text-orange-700" />
-        <StatCard icon={Sparkles} label="Poin keagamaan" value={stats.points} hint={stats.tier?.label || 'Belum mencapai bintang'} tone="bg-violet-50 text-violet-700" />
+        <StatCard icon={Moon} label="Poin keagamaan" value={stats.points} hint={stats.tier?.label || 'Belum mencapai bintang'} tone="bg-violet-50 text-violet-700" />
       </div>
 
-      {/* Tabs */}
+      {/* Tab */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label="Jenis prestasi" className="inline-flex rounded-2xl border border-border bg-card p-1">
+        <div role="tablist" aria-label="Jenis prestasi" className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
           {[
             { id: 'academic', label: 'Akademik', icon: GraduationCap },
             { id: 'non-academic', label: 'Non-Akademik', icon: Medal },
@@ -651,7 +795,7 @@ export default function Achievements() {
             const active = tab === t.id;
             return (
               <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={active} aria-controls={`panel-${t.id}`} onClick={() => switchTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm
                   ${active ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-text-secondary hover:text-primary'}`}>
                 <Icon size={16} /> {t.label}
               </button>
@@ -659,7 +803,7 @@ export default function Achievements() {
           })}
         </div>
         {canManage && !showForm && (
-          <button id="add-achievement" type="button" onClick={() => { setShowForm(true); setNotice(''); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-sidebar shadow-md shadow-accent/25 hover:bg-accent-light">
+          <button id="add-achievement" type="button" onClick={() => { setShowForm(true); setNotice(''); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-sidebar shadow-md shadow-accent/25 hover:bg-accent-light">
             <Plus size={16} /> {tab === 'religious' ? 'Catat aktivitas keagamaan' : tab === 'academic' ? 'Tambah prestasi akademik' : 'Tambah prestasi non-akademik'}
           </button>
         )}
@@ -667,7 +811,7 @@ export default function Achievements() {
 
       {notice && <p role="status" className="rounded-xl border border-green-200 bg-success-light/60 px-4 py-3 text-xs font-medium text-green-800">{notice}</p>}
 
-      {/* Academic panel */}
+      {/* Panel akademik */}
       {tab === 'academic' && (
         <section id="panel-academic" role="tabpanel" aria-labelledby="tab-academic" className="space-y-4">
           {canManage && showForm && <AchievementForm type="academic" onSubmit={addAcademic} onCancel={() => setShowForm(false)} />}
@@ -680,7 +824,7 @@ export default function Achievements() {
         </section>
       )}
 
-      {/* Non-academic panel */}
+      {/* Panel non-akademik */}
       {tab === 'non-academic' && (
         <section id="panel-non-academic" role="tabpanel" aria-labelledby="tab-non-academic" className="space-y-4">
           {canManage && showForm && <AchievementForm type="non-academic" onSubmit={addNonAcademic} onCancel={() => setShowForm(false)} />}
@@ -693,7 +837,7 @@ export default function Achievements() {
         </section>
       )}
 
-      {/* Religious monitoring panel */}
+      {/* Panel pemantauan keagamaan */}
       {tab === 'religious' && (
         <section id="panel-religious" role="tabpanel" aria-labelledby="tab-religious" className="space-y-5">
           <div className="rounded-xl border border-amber-200 bg-gold-50 p-4 text-xs text-amber-800">
@@ -704,8 +848,8 @@ export default function Achievements() {
           {canManage && showForm && <ReligiousForm onSubmit={addReligious} onCancel={() => setShowForm(false)} />}
 
           <div className="grid gap-4 lg:grid-cols-5">
-            {/* Hafalan progress */}
-            <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-3">
+            {/* Progres hafalan */}
+            <div className="rounded-xl border border-border bg-card p-5 lg:col-span-3">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <BookOpenCheck size={18} className="text-emerald-700" />
@@ -724,9 +868,9 @@ export default function Achievements() {
             </div>
 
             {/* Reward */}
-            <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
+            <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
               <div className="mb-4 flex items-center gap-2">
-                <Gift size={18} className="text-accent-dark" />
+                <Gift size={18} className="text-amber-700" />
                 <h3 className="text-sm font-semibold">Reward &amp; Penghargaan</h3>
               </div>
               <div className="flex items-center gap-3">
@@ -763,14 +907,14 @@ export default function Achievements() {
             <EmptyState icon={Moon} text={`Belum ada catatan aktivitas keagamaan ${raFilter === 'all' ? '' : 'pada kategori ini '}untuk ${subject}.`} />
           ) : (
             <ol className="relative space-y-3 border-l-2 border-border-light pl-6">
-              {raList.map((item, index) => {
+              {raList.map((item) => {
                 const cat = religiousCategory(item.category);
                 const style = religiousStyle[cat.id] || religiousStyle.lainnya;
                 const Icon = style.icon;
                 return (
-                  <li key={item.id} className="fade-slide-up relative" style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}>
+                  <li key={item.id} className="relative">
                     <span className={`absolute -left-[31px] top-5 h-3 w-3 rounded-full ring-4 ring-bg ${style.dot}`} aria-hidden="true" />
-                    <div className="card-hover flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center">
+                    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
                       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${style.tone}`}><Icon size={20} /></div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -788,7 +932,7 @@ export default function Achievements() {
                       <div className="flex items-center gap-2 sm:flex-col sm:items-end">
                         <span className="rounded-xl bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700">+{pointsOf(item)} poin</span>
                         {canManage && (
-                          <button type="button" onClick={() => remove('religious', item.id)} aria-label={`Hapus catatan ${item.title}`} className="rounded-lg p-2 text-text-muted hover:bg-danger-light hover:text-danger">
+                          <button type="button" onClick={() => remove('religious', item.id)} aria-label={`Hapus catatan ${item.title}`} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted hover:bg-danger-light hover:text-danger">
                             <Trash size={15} />
                           </button>
                         )}

@@ -2,7 +2,7 @@ import { BarChart3 } from 'lucide-react';
 
 export default function ChartContainer({ title, subtitle, children, isEmpty, height = 300 }) {
   return (
-    <div className="h-full min-w-0 bg-card rounded-2xl border border-border p-4 sm:p-6 shadow-sm shadow-primary/[0.03]">
+    <div className="h-full min-w-0 bg-card rounded-xl border border-border p-4 sm:p-6">
       <div className="mb-5 border-b border-border-light pb-4">
         <h3 className="text-sm font-bold text-text-primary">{title}</h3>
         {subtitle && (

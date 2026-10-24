@@ -110,6 +110,16 @@ export function getStudentsNeedingAttention(semesterId) {
 }
 
 /**
+ * Get monitoring summary: jumlah siswa per status pemantauan
+ */
+export function getMonitoringSummary(semesterId) {
+  const enriched = getEnrichedStudents(semesterId);
+  const perhatian = enriched.filter((s) => s.status === 'Perlu Perhatian').length;
+  const dipantau = enriched.filter((s) => s.status === 'Perlu Dipantau').length;
+  return { perhatian, dipantau, total: perhatian + dipantau };
+}
+
+/**
  * Get average score grouped by grade level
  */
 export function getAverageByGradeLevel(semesterId) {

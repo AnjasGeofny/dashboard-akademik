@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import Papa from 'papaparse';
 
-/* ── Template definitions ──────────────────────────────────────────────── */
+/* Definisi template import */
 const dataTemplates = [
   {
     id: 'grades',
@@ -69,7 +69,7 @@ const dataTemplates = [
   },
 ];
 
-/* ── Helpers ────────────────────────────────────────────────────────── */
+/* Fungsi bantu */
 function generateCSV(template) {
   const rows = [template.columns.join(','), ...template.sampleData.map((r) => r.join(','))];
   return rows.join('\n');
@@ -150,12 +150,10 @@ function parseCSV(file) {
   });
 }
 
-/* ── Steps ──────────────────────────────────────────────────────────── */
-const STEPS = ['Pilih Jenis Data', 'Upload File', 'Preview & Validasi', 'Selesai'];
+/* Langkah wizard import */
+const STEPS = ['Pilih Jenis Data', 'Unggah File', 'Pratinjau & Validasi', 'Selesai'];
 
-/* ══════════════════════════════════════════════════════════════════════
-   Main Component
-   ══════════════════════════════════════════════════════════════════════ */
+/* Komponen utama halaman import data */
 export default function DataManagement() {
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -172,14 +170,14 @@ export default function DataManagement() {
 
   const PREVIEW_PER_PAGE = 10;
 
-  /* ── Validation ─────────────────────────────────────────────────── */
+  /* Validasi data */
   const validateData = useCallback(
     (headers, data) => {
       if (!selectedTemplate) return [];
       const errors = [];
       const expectedCols = selectedTemplate.columns;
 
-      // Check column matching
+      // Cek kecocokan kolom
       const missingCols = expectedCols.filter(
         (c) => !headers.some((h) => h.toLowerCase().trim() === c.toLowerCase().trim())
       );
@@ -190,7 +188,7 @@ export default function DataManagement() {
         });
       }
 
-      // Check empty rows
+      // Cek baris kosong
       const emptyRows = data.filter((row) =>
         Object.values(row).every((v) => !v || String(v).trim() === '')
       );
@@ -201,7 +199,7 @@ export default function DataManagement() {
         });
       }
 
-      // Type-specific checks
+      // Validasi khusus per jenis data
       if (selectedTemplate.id === 'grades') {
         const invalidScores = data.filter((row) => {
           const val = parseFloat(row['Nilai'] || row['nilai'] || '');
@@ -240,7 +238,7 @@ export default function DataManagement() {
     [selectedTemplate]
   );
 
-  /* ── File handling ──────────────────────────────────────────────── */
+  /* Penanganan file */
   const handleFile = useCallback(
     async (file) => {
       if (!file) return;
@@ -297,12 +295,12 @@ export default function DataManagement() {
     setDragActive(false);
   }, []);
 
-  /* ── Import simulation ──────────────────────────────────────────── */
+  /* Proses import (simulasi lokal; belum tersambung backend) */
   const handleImport = useCallback(() => {
     if (!parsedData || !selectedTemplate) return;
     setIsImporting(true);
 
-    // Simulate import delay
+    // Jeda simulasi proses import
     setTimeout(() => {
       const entry = {
         id: Date.now(),
@@ -325,7 +323,7 @@ export default function DataManagement() {
     }, 1800);
   }, [parsedData, selectedTemplate, uploadedFile, validationErrors]);
 
-  /* ── Reset ──────────────────────────────────────────────────────── */
+  /* Atur ulang wizard */
   const resetWizard = useCallback(() => {
     setCurrentStep(0);
     setSelectedTemplate(null);
@@ -336,7 +334,7 @@ export default function DataManagement() {
     setPreviewPage(0);
   }, []);
 
-  /* ── Preview pagination ─────────────────────────────────────────── */
+  /* Paginasi pratinjau data */
   const previewSlice = useMemo(() => {
     if (!parsedData) return [];
     const start = previewPage * PREVIEW_PER_PAGE;
@@ -347,17 +345,11 @@ export default function DataManagement() {
 
   const hasErrors = validationErrors.some((e) => e.type === 'error');
 
-  /* ══════════════════════════════════════════════════════════════════
-     RENDER
-     ══════════════════════════════════════════════════════════════════ */
+  /* Bagian render */
   return (
-    <div className="space-y-6 page-active">
-      {/* ── Hero Banner ────────────────────────────────────────────── */}
+    <div className="space-y-6">
+      {/* Banner halaman */}
       <section className="relative overflow-hidden rounded-2xl bg-primary p-6 sm:p-8 text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-24 h-72 w-72 rounded-full border-[40px] border-white/5"
-        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute right-20 bottom-0 h-40 w-40 rounded-full bg-accent/10"
@@ -378,8 +370,8 @@ export default function DataManagement() {
         </div>
       </section>
 
-      {/* ── Step Indicator ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-card p-5">
+      {/* Indikator langkah */}
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-2">
           {STEPS.map((step, i) => (
             <div key={step} className="flex items-center gap-2 flex-1 last:flex-none">
@@ -418,24 +410,33 @@ export default function DataManagement() {
         </div>
       </div>
 
-      {/* ── Step 0: Select template ────────────────────────────────── */}
+      {/* Langkah 0: pilih template */}
       {currentStep === 0 && (
         <div className="space-y-4">
           <div>
             <h2 className="text-sm font-semibold text-text-primary">Pilih Jenis Data yang Akan Diimpor</h2>
             <p className="text-xs text-text-secondary mt-1">
-              Pilih jenis data terlebih dahulu, lalu download template CSV jika diperlukan.
+              Pilih jenis data terlebih dahulu, lalu unduh template CSV jika diperlukan.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div role="radiogroup" aria-label="Jenis data yang diimpor" className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {dataTemplates.map((t) => {
               const Icon = t.icon;
               const isSelected = selectedTemplate?.id === t.id;
               return (
-                <button
+                <div
                   key={t.id}
+                  role="radio"
+                  aria-checked={isSelected}
+                  tabIndex={0}
                   onClick={() => setSelectedTemplate(t)}
-                  className={`relative rounded-2xl border-2 p-5 text-left transition-all duration-200 group card-hover
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedTemplate(t);
+                  }
+                }}
+                className={`relative cursor-pointer rounded-xl border-2 p-5 text-left transition-all duration-200 group
                     ${
                       isSelected
                         ? 'border-primary bg-primary-50 shadow-md shadow-primary/10'
@@ -447,38 +448,36 @@ export default function DataManagement() {
                       <CheckCircle2 size={20} className="text-primary" />
                     </div>
                   )}
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"
-                    style={{ background: t.bgColor, color: t.color }}
-                  >
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4" style={{ background: t.bgColor, color: t.color }}>
                     <Icon size={22} />
                   </div>
                   <h3 className="text-sm font-semibold text-text-primary">{t.label}</h3>
                   <p className="text-xs text-text-secondary mt-1 leading-relaxed">{t.description}</p>
-                  <div className="mt-4 flex items-center gap-2">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        downloadTemplate(t);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:text-primary-light transition-colors"
-                    >
-                      <Download size={13} /> Download Template
-                    </button>
-                  </div>
-                </button>
+                </div>
               );
             })}
           </div>
 
-          {/* Template preview */}
+          {/* Tombol unduh untuk template yang dipilih */}
           {selectedTemplate && (
-            <div className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="flex justify-end">
+                    <button
+                onClick={() => downloadTemplate(selectedTemplate)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold text-primary hover:bg-primary-50 transition-colors"
+                  >
+                <Download size={14} /> Unduh Template {selectedTemplate.label}
+                    </button>
+                  </div>
+          )}
+
+          {/* Pratinjau template */}
+          {selectedTemplate && (
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="px-5 py-4 border-b border-border-light flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Table2 size={16} className="text-primary" />
                   <span className="text-xs font-semibold text-text-primary">
-                    Preview Template: {selectedTemplate.label}
+                    Pratinjau Template: {selectedTemplate.label}
                   </span>
                 </div>
                 <span className="text-[10px] text-text-muted">{selectedTemplate.columns.length} kolom</span>
@@ -518,7 +517,7 @@ export default function DataManagement() {
             <button
               onClick={() => selectedTemplate && setCurrentStep(1)}
               disabled={!selectedTemplate}
-              className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold transition-all duration-200
+              className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-3 text-xs font-semibold transition-all duration-200
                 ${
                   selectedTemplate
                     ? 'bg-primary text-white hover:bg-primary-light shadow-md shadow-primary/20'
@@ -531,29 +530,38 @@ export default function DataManagement() {
         </div>
       )}
 
-      {/* ── Step 1: Upload file ────────────────────────────────────── */}
+      {/* Langkah 1: unggah file */}
       {currentStep === 1 && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setCurrentStep(0)}
-              className="text-xs text-text-secondary hover:text-primary font-medium"
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
             >
               ← Kembali
             </button>
             <span className="text-xs text-text-muted">|</span>
             <span className="text-xs font-semibold text-text-primary">
-              Upload {selectedTemplate?.label}
+              Unggah {selectedTemplate?.label}
             </span>
           </div>
 
-          {/* Drop zone */}
+          {/* Area unggah file */}
           <div
             onDrop={onDrop}
             onDragOver={onDragOver}
             onDragLeave={onDragLeave}
             onClick={() => fileInputRef.current?.click()}
-            className={`relative rounded-2xl border-2 border-dashed p-12 text-center cursor-pointer transition-all duration-300
+            role="button"
+            tabIndex={0}
+            aria-label="Unggah file data CSV atau Excel"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className={`relative rounded-xl border-2 border-dashed p-12 text-center cursor-pointer transition-all duration-300
               ${
                 dragActive
                   ? 'border-primary bg-primary-50 scale-[1.01]'
@@ -569,7 +577,7 @@ export default function DataManagement() {
             />
 
             <div
-              className={`mx-auto w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-all duration-300 ${
+              className={`mx-auto w-16 h-16 rounded-xl flex items-center justify-center mb-4 transition-all duration-300 ${
                 dragActive ? 'bg-primary text-white scale-110' : 'bg-primary-50 text-primary'
               }`}
             >
@@ -590,22 +598,14 @@ export default function DataManagement() {
                 <p className="text-xs text-text-secondary mt-1.5">
                   atau <span className="text-primary font-semibold">klik untuk memilih file</span>
                 </p>
-                <div className="mt-4 flex items-center justify-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-success-light text-success text-[11px] font-semibold">
-                    <FileSpreadsheet size={13} /> CSV
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-success-light text-success text-[11px] font-semibold">
-                    <FileSpreadsheet size={13} /> XLSX
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-success-light text-success text-[11px] font-semibold">
-                    <FileSpreadsheet size={13} /> XLS
-                  </span>
-                </div>
+                <p className="mt-4 text-[11px] font-medium text-text-secondary">
+                  Format yang didukung: CSV, XLSX, XLS
+                </p>
               </>
             )}
           </div>
 
-          {/* Parse Error */}
+          {/* Galat parsing */}
           {parseError && (
             <div className="flex items-start gap-3 rounded-xl bg-danger-light p-4">
               <AlertCircle size={18} className="text-danger shrink-0 mt-0.5" />
@@ -616,7 +616,7 @@ export default function DataManagement() {
             </div>
           )}
 
-          {/* File info if uploaded but we're still on step 1 */}
+          {/* Info file yang sudah diunggah (masih langkah 1) */}
           {uploadedFile && !isParsing && !parseError && (
             <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success-light/50 p-4">
               <FileSpreadsheet size={20} className="text-success" />
@@ -631,7 +631,8 @@ export default function DataManagement() {
                   setParsedData(null);
                   setParseError(null);
                 }}
-                className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger-light transition-colors"
+                aria-label={`Hapus file ${uploadedFile.name}`}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-muted hover:text-danger hover:bg-danger-light transition-colors"
               >
                 <Trash2 size={15} />
               </button>
@@ -640,19 +641,19 @@ export default function DataManagement() {
         </div>
       )}
 
-      {/* ── Step 2: Preview & Validate ─────────────────────────────── */}
+      {/* Langkah 2: pratinjau & validasi */}
       {currentStep === 2 && parsedData && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setCurrentStep(1)}
-                className="text-xs text-text-secondary hover:text-primary font-medium"
+                className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
               >
                 ← Kembali
               </button>
               <span className="text-xs text-text-muted">|</span>
-              <span className="text-xs font-semibold text-text-primary">Preview Data</span>
+              <span className="text-xs font-semibold text-text-primary">Pratinjau Data</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-50 text-primary text-[11px] font-semibold">
@@ -664,7 +665,7 @@ export default function DataManagement() {
             </div>
           </div>
 
-          {/* Validation messages */}
+          {/* Pesan validasi */}
           {validationErrors.length > 0 && (
             <div className="space-y-2">
               {validationErrors.map((err, i) => (
@@ -700,12 +701,12 @@ export default function DataManagement() {
           )}
 
           {/* Data preview table */}
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <div className="px-5 py-4 border-b border-border-light flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Eye size={16} className="text-primary" />
                 <span className="text-xs font-semibold text-text-primary">
-                  Preview Data ({parsedData.totalRows} baris)
+                  Pratinjau Data ({parsedData.totalRows} baris)
                 </span>
               </div>
               <span className="text-[10px] text-text-muted">
@@ -741,7 +742,7 @@ export default function DataManagement() {
                 <button
                   onClick={() => setPreviewPage((p) => Math.max(0, p - 1))}
                   disabled={previewPage === 0}
-                  className="text-xs font-semibold text-primary disabled:text-text-muted disabled:cursor-not-allowed"
+                  className="inline-flex h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
                 >
                   ← Sebelumnya
                 </button>
@@ -750,7 +751,8 @@ export default function DataManagement() {
                     <button
                       key={i}
                       onClick={() => setPreviewPage(i)}
-                      className={`w-7 h-7 rounded-lg text-[11px] font-semibold transition-colors ${
+                      aria-label={`Halaman pratinjau ${i + 1}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-[11px] font-semibold transition-colors ${
                         previewPage === i
                           ? 'bg-primary text-white'
                           : 'text-text-secondary hover:bg-primary-50'
@@ -763,7 +765,7 @@ export default function DataManagement() {
                 <button
                   onClick={() => setPreviewPage((p) => Math.min(totalPreviewPages - 1, p + 1))}
                   disabled={previewPage >= totalPreviewPages - 1}
-                  className="text-xs font-semibold text-primary disabled:text-text-muted disabled:cursor-not-allowed"
+                  className="inline-flex h-11 items-center rounded-lg px-3 text-xs font-semibold text-primary hover:bg-primary-50 disabled:text-text-muted disabled:cursor-not-allowed"
                 >
                   Berikutnya →
                 </button>
@@ -775,7 +777,7 @@ export default function DataManagement() {
           <div className="flex items-center justify-between">
             <button
               onClick={resetWizard}
-              className="text-xs text-text-secondary hover:text-danger font-medium flex items-center gap-1.5"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-text-secondary hover:bg-danger-light hover:text-danger transition-colors"
             >
               <X size={14} /> Batalkan
             </button>
@@ -805,21 +807,21 @@ export default function DataManagement() {
         </div>
       )}
 
-      {/* ── Step 3: Success ────────────────────────────────────────── */}
+      {/* Langkah 3: selesai */}
       {currentStep === 3 && (
-        <div className="rounded-2xl border border-success/20 bg-card overflow-hidden">
+        <div className="rounded-xl border border-success/20 bg-card overflow-hidden">
           <div className="p-8 text-center">
-            <div className="mx-auto w-16 h-16 rounded-full bg-success-light flex items-center justify-center mb-4 animate-bounce">
+            <div className="mx-auto w-16 h-16 rounded-full bg-success-light flex items-center justify-center mb-4">
               <CheckCircle2 size={32} className="text-success" />
             </div>
-            <h2 className="text-lg font-semibold text-text-primary">Import Berhasil!</h2>
+            <h2 className="text-lg font-semibold text-text-primary">Import Selesai</h2>
             <p className="text-sm text-text-secondary mt-2 max-w-md mx-auto">
-              Data {selectedTemplate?.label} dari file <strong>{uploadedFile?.name}</strong> berhasil
-              diimpor. {parsedData?.totalRows} baris data telah ditambahkan ke sistem.
+              {parsedData?.totalRows} baris data {selectedTemplate?.label} dari file{' '}
+              <strong>{uploadedFile?.name}</strong> telah divalidasi dan siap diproses.
             </p>
             <p className="text-xs text-text-muted mt-3">
-              Catatan: Saat ini data hanya disimpan di sisi klien (frontend). Integrasi backend akan
-              ditambahkan di tahap selanjutnya.
+              Catatan: prototipe ini belum tersambung ke backend, jadi data belum tersimpan permanen
+              di sistem. Integrasi backend akan ditambahkan di tahap selanjutnya.
             </p>
             <div className="flex items-center justify-center gap-3 mt-6">
               <button
@@ -833,9 +835,9 @@ export default function DataManagement() {
         </div>
       )}
 
-      {/* ── Import History ─────────────────────────────────────────── */}
+      {/* Riwayat import */}
       {importHistory.length > 0 && (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <div className="px-5 py-4 border-b border-border-light flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-primary" />
@@ -883,8 +885,8 @@ export default function DataManagement() {
         </div>
       )}
 
-      {/* ── Info Panel ─────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-card p-5">
+      {/* Panel informasi */}
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
             <Info size={18} />

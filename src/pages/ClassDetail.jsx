@@ -60,30 +60,30 @@ export default function ClassDetail() {
   }
 
   return (
-    <div className="space-y-6 page-active">
-      {/* Back */}
+    <div className="space-y-6">
+      {/* Tombol kembali */}
       <button
         onClick={() => navigate('/class')}
-        className="flex items-center gap-2 text-sm text-text-secondary hover:text-primary transition-colors"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-text-secondary hover:text-primary hover:bg-primary-50 transition-colors"
       >
         <ArrowLeft size={16} />
-        Kembali ke Class Performance
+        Kembali ke Performa Kelas
       </button>
 
-      {/* Class Info */}
+      {/* Info kelas */}
       <div className="bg-card rounded-xl border border-border p-6">
         <h2 className="text-xl font-bold text-text-primary">Kelas {cls.name}</h2>
         <p className="text-sm text-text-secondary mt-1">Wali Kelas: {cls.wali_kelas}</p>
       </div>
 
-      {/* KPIs */}
+      {/* Kartu KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <KPICard title="Jumlah Siswa" value={classStudents.length} icon={Users} color="primary" />
         <KPICard title="Rata-rata Nilai" value={avg.toFixed(1)} icon={Award} color="accent" />
         <KPICard title="Kehadiran" value={`${attPct}%`} icon={CalendarCheck} color="success" />
       </div>
 
-      {/* Student Table */}
+      {/* Tabel siswa */}
       <div>
         <h3 className="text-sm font-semibold text-text-primary mb-3">Daftar Siswa</h3>
         <DataTable

@@ -27,7 +27,7 @@ export default function AcademicPerformance() {
   const navigate = useNavigate();
   const { semester: semesterId, classId, gradeLevel, subjectId } = filters;
 
-  // Filter grades based on filters
+  // Filter nilai sesuai filter aktif
   const filteredGrades = useMemo(() => {
     let fg = grades.filter((g) => g.semester_id === semesterId);
     if (subjectId) fg = fg.filter((g) => g.subject_id === subjectId);
@@ -42,7 +42,7 @@ export default function AcademicPerformance() {
     return fg;
   }, [semesterId, classId, gradeLevel, subjectId]);
 
-  // KPIs
+  // KPI
   const avgScore = useMemo(() => getAverageScore(filteredGrades), [filteredGrades]);
   const scores = useMemo(() => filteredGrades.map((g) => g.score), [filteredGrades]);
   const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
@@ -52,7 +52,7 @@ export default function AcademicPerformance() {
     [semesterId, classId, gradeLevel]
   );
 
-  // Charts — analisis mata pelajaran mana yang nilainya rentan atau cukup tinggi (catatan.md)
+  // Chart: analisis mapel dengan nilai rentan vs cukup tinggi (catatan.md)
   const subjectAvgs = useMemo(
     () => getAverageBySubject(semesterId, classId, gradeLevel ? Number(gradeLevel) : null, subjects),
     [semesterId, classId, gradeLevel]
@@ -85,10 +85,10 @@ export default function AcademicPerformance() {
   ];
 
   return (
-    <div className="space-y-6 page-active">
+    <div className="space-y-6">
       <FilterBar showSubject showClass showGradeLevel />
 
-      {/* KPIs */}
+      {/* Kartu KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <KPICard title="Rata-rata Nilai" value={avgScore.toFixed(1)} icon={Award} color="primary" />
         <KPICard title="Nilai Tertinggi" value={highestScore} icon={TrendingUp} color="success" />
@@ -96,7 +96,7 @@ export default function AcademicPerformance() {
         <KPICard title="Mencapai Standar" value={`${standardPct}%`} icon={Target} color="accent" subtitle="≥ 75 rata-rata" />
       </div>
 
-      {/* Charts — menampilkan analisis mata pelajaran rentan vs tinggi */}
+      {/* Chart: analisis mapel rentan vs tinggi */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <ChartContainer title="Rata-rata Nilai per Mata Pelajaran" subtitle="Analisis mapel dengan nilai rentan vs tinggi" height={320}>
           <BarChart
@@ -122,7 +122,7 @@ export default function AcademicPerformance() {
         />
       </ChartContainer>
 
-      {/* Table — data siswa termasuk siapa nilai tertinggi (catatan.md) */}
+      {/* Tabel: data siswa termasuk nilai tertinggi (catatan.md) */}
       <div>
         <h3 className="text-sm font-bold text-text-primary mb-4">Performa Akademik Siswa</h3>
         <DataTable

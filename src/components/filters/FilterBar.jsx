@@ -62,8 +62,8 @@ export default function FilterBar({ showSubject = false, showClass = true, showG
         )}
         <button
           onClick={resetFilters}
-          className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-text-secondary
-                     hover:text-primary hover:bg-primary-50 rounded-lg transition-colors mb-0.5"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-text-secondary
+                     hover:text-primary hover:bg-primary-50 transition-colors mb-0.5"
           title="Reset Filter"
         >
           <RotateCcw size={13} />

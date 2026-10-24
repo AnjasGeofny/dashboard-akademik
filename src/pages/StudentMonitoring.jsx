@@ -51,11 +51,11 @@ export default function StudentMonitoring() {
   ];
 
   return (
-    <div className="space-y-6 page-active">
-      {/* Search & Filters */}
+    <div className="space-y-6">
+      {/* Pencarian & filter */}
       <div className="bg-card rounded-xl border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
-          {/* Search */}
+          {/* Pencarian */}
           <div className="flex flex-col gap-1 flex-1 min-w-[200px]">
             <label className="text-[11px] font-medium text-text-secondary uppercase tracking-wide">
               Cari Siswa
@@ -102,14 +102,14 @@ export default function StudentMonitoring() {
         </div>
       </div>
 
-      {/* Results count */}
+      {/* Jumlah hasil */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-secondary">
           Menampilkan <span className="font-semibold text-text-primary">{filteredStudents.length}</span> siswa
         </p>
       </div>
 
-      {/* Table */}
+      {/* Tabel */}
       <DataTable
         columns={columns}
         data={filteredStudents}

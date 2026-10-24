@@ -25,7 +25,7 @@ export default function Attendance() {
   const navigate = useNavigate();
   const { semester: semesterId, classId, gradeLevel } = filters;
 
-  // Filter attendance data
+  // Filter data kehadiran sesuai filter aktif
   const filteredAtt = useMemo(() => {
     let fa = attendanceData.filter((a) => a.semester_id === semesterId);
     if (classId) {
@@ -39,7 +39,7 @@ export default function Attendance() {
     return fa;
   }, [semesterId, classId, gradeLevel]);
 
-  // KPIs
+  // KPI
   const attPct = useMemo(() => getAttendancePercentage(filteredAtt), [filteredAtt]);
   const summary = useMemo(() => getAttendanceSummary(filteredAtt), [filteredAtt]);
 
@@ -63,7 +63,7 @@ export default function Attendance() {
     [classBars]
   );
 
-  // Low attendance students
+  // Siswa dengan kehadiran rendah
   const enrichedStudents = useMemo(() => {
     let es = getEnrichedStudents(semesterId);
     if (classId) es = es.filter((s) => s.class_id === classId);
@@ -82,7 +82,7 @@ export default function Attendance() {
       key: 'attendancePct',
       label: 'Kehadiran',
       render: (v) => (
-        <span className={`font-medium ${v < 75 ? 'text-danger' : v < 85 ? 'text-warning' : 'text-success'}`}>
+        <span className={`font-medium ${v < 75 ? 'text-danger' : v < 85 ? 'text-amber-700' : 'text-green-700'}`}>
           {v}%
         </span>
       ),
@@ -90,10 +90,10 @@ export default function Attendance() {
   ];
 
   return (
-    <div className="space-y-6 page-active">
+    <div className="space-y-6">
       <FilterBar showSubject={false} showClass showGradeLevel />
 
-      {/* KPIs */}
+      {/* Kartu KPI */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <KPICard title="Kehadiran" value={`${attPct}%`} icon={CalendarCheck} color="primary" />
         <KPICard title="Total Hadir" value={summary.hadir.toLocaleString()} icon={UserCheck} color="success" />
@@ -102,22 +102,22 @@ export default function Attendance() {
         <KPICard title="Total Alpha" value={summary.alpha.toLocaleString()} icon={XCircle} color="danger" />
       </div>
 
-      {/* Charts Row 1 */}
+      {/* Baris chart 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartContainer title="Tren Kehadiran Siswa" subtitle="Persentase kehadiran per bulan">
-          <LineChart data={trendData} xKey="month" yKey="percentage" color="#0d9488" yLabel="Kehadiran (%)" />
+          <LineChart data={trendData} xKey="month" yKey="percentage" color="#003572" yLabel="Kehadiran (%)" />
         </ChartContainer>
         <ChartContainer title="Kehadiran Berdasarkan Kelas" subtitle="Persentase kehadiran per kelas">
-          <BarChart data={classBars} xKey="className" yKey="percentage" color="#0d9488" yLabel="Kehadiran (%)" />
+          <BarChart data={classBars} xKey="className" yKey="percentage" color="#003572" yLabel="Kehadiran (%)" />
         </ChartContainer>
       </div>
 
-      {/* Stacked Bar */}
+      {/* Chart batang bertumpuk */}
       <ChartContainer title="Status Kehadiran per Kelas" subtitle="Distribusi hadir, izin, sakit, alpha" height={320}>
         <StackedBarChart data={stackedData} xKey="className" />
       </ChartContainer>
 
-      {/* Table */}
+      {/* Tabel */}
       <div>
         <h3 className="text-sm font-semibold text-text-primary mb-3">Siswa dengan Kehadiran Rendah</h3>
         <DataTable
