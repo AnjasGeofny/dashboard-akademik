@@ -306,7 +306,7 @@ export default function Documents() {
           <p className="text-xs text-text-secondary">Dokumen sekolah menggunakan Google Drive dan mengikuti izin akses file. E-Ijazah berlabel demo adalah file contoh untuk mencoba pratinjau dan unduhan.</p>
           {canManage && <p className="rounded-xl border border-gold-100 bg-gold-50 p-4 text-xs text-amber-800">Mode prototipe: tautan tersimpan di browser ini, belum tersinkron ke perangkat lain. Pastikan akun Google penerima diberi akses ke file.</p>}
         </>
-      ) : <div className="rounded-xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>}
+      ) : !canViewAll && <div className="rounded-xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>}
     </div>
   );
 }
