@@ -65,7 +65,7 @@ Saat menambah route baru, WAJIB bungkus dengan `ProtectedRoute` dan daftarkan ro
 - Komponen **tidak boleh** menghitung agregasi sendiri — gunakan fungsi di `src/utils/calculations.js` (getter berprefix `get*`); tambahkan fungsi baru di sana bila belum ada.
 - Status monitoring siswa ditentukan `getStudentStatus()`: `'Baik'` / `'Perlu Dipantau'` / `'Perlu Perhatian'` (ambang: nilai <70/78 atau kehadiran <75%/85%). Jangan hardcode status di komponen.
 - Data disimpan dalam objek polos dengan field `snake_case` (mis. `student_id`, `class_id`, `semester_id`, `total_days`) — pertahankan konvensi ini saat menambah field.
-- ID mengikuti pola: siswa `s-001`, kelas `c-x-1`/`c-xi-1`/`c-xii-1`, semester `sem-2024-1`, tahun ajaran `ay-2024`.
+- ID mengikuti pola: siswa `s-001`, alumni `al-001` (lihat `alumni` di `src/data/students.js`; punya `graduation_year`, bukan akun login), kelas `c-x-1`/`c-xi-1`/`c-xii-1`, semester `sem-2024-1`, tahun ajaran `ay-2024`.
 
 ### Chart (D3)
 

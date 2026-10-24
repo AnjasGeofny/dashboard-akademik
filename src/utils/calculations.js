@@ -76,6 +76,18 @@ export function getClassStudentCounts(studentsList) {
 }
 
 /**
+ * Get alumni count per graduation year.
+ * Returns an object keyed by graduation_year.
+ */
+export function getAlumniCountsByYear(alumniList) {
+  const counts = {};
+  for (const alum of alumniList || []) {
+    counts[alum.graduation_year] = (counts[alum.graduation_year] || 0) + 1;
+  }
+  return counts;
+}
+
+/**
  * Get all student data enriched with calculated fields
  */
 export function getEnrichedStudents(semesterId) {
