@@ -181,7 +181,7 @@ export default function Documents() {
             type="button"
             role="tab"
             aria-selected={mode === 'student'}
-            onClick={() => { setMode('student'); setSelectedId(''); setSelectedClassId(null); setSelectedGradYear(null); setQuery(''); setPage(1); }}
+            onClick={() => { setMode('student'); setSelectedId(''); setSelectedClassId(null); setSelectedGradYear(null); setQuery(''); setSortConfig({ key: 'name', direction: 'asc' }); setPage(1); }}
             className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
               mode === 'student' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-text-secondary hover:text-primary'
             }`}
@@ -192,7 +192,7 @@ export default function Documents() {
             type="button"
             role="tab"
             aria-selected={mode === 'alumni'}
-            onClick={() => { setMode('alumni'); setSelectedId(''); setSelectedClassId(null); setSelectedGradYear(null); setQuery(''); setPage(1); }}
+            onClick={() => { setMode('alumni'); setSelectedId(''); setSelectedClassId(null); setSelectedGradYear(null); setQuery(''); setSortConfig({ key: 'name', direction: 'asc' }); setPage(1); }}
             className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors sm:text-sm ${
               mode === 'alumni' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-text-secondary hover:text-primary'
             }`}
