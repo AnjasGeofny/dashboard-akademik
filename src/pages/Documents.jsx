@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
 import { driveFileId } from '../utils/drive';
+import { getClassStudentCounts } from '../utils/calculations';
 
 const storageKey = 'simonaka-document-links-v1';
 const documentTypes = [
@@ -136,11 +137,7 @@ export default function Documents() {
   const totalPages = Math.max(1, Math.ceil(searchResults.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const pagedResults = searchResults.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
-  const classStudentCount = useMemo(() => {
-    const counts = {};
-    for (const s of visibleStudents) counts[s.class_id] = (counts[s.class_id] || 0) + 1;
-    return counts;
-  }, [visibleStudents]);
+  const classStudentCount = useMemo(() => getClassStudentCounts(visibleStudents), [visibleStudents]);
 
   function saveDocument(type, url) {
     if (!canManage || !student) return false;
@@ -204,17 +201,9 @@ export default function Documents() {
                 />
               </div>
             </label>
-            <label className="text-xs font-medium text-text-secondary sm:w-56">
-              Kelas
-              <select
-                value={classFilter}
-                onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
-                className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text-primary"
-              >
-                <option value="all">Semua Kelas</option>
-                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
+            <div className="flex min-h-11 items-center rounded-lg border border-border bg-bg px-4 text-xs font-semibold text-text-primary">
+              Kelas {classes.find((c) => c.id === selectedClassId)?.name || '-'}
+            </div>
             <button
               type="button"
               onClick={() => { setSelectedClassId(null); setClassFilter('all'); setQuery(''); setPage(1); }}
@@ -330,7 +319,7 @@ export default function Documents() {
             {canViewAll && (
               <button
                 type="button"
-                onClick={() => { setSelectedId(''); setSelectedClassId(null); setQuery(''); setClassFilter('all'); setPage(1); }}
+                onClick={() => { setSelectedId(''); setQuery(''); setClassFilter(selectedClassId || 'all'); setPage(1); }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-50 transition-colors"
               >
                 <UserSearch size={15} /> Cari siswa lain

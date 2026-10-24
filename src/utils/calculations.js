@@ -64,6 +64,18 @@ export function getStatusColor(status) {
 }
 
 /**
+ * Get student count per class from a student list.
+ * Returns an object keyed by class_id.
+ */
+export function getClassStudentCounts(studentsList) {
+  const counts = {};
+  for (const student of studentsList || []) {
+    counts[student.class_id] = (counts[student.class_id] || 0) + 1;
+  }
+  return counts;
+}
+
+/**
  * Get all student data enriched with calculated fields
  */
 export function getEnrichedStudents(semesterId) {

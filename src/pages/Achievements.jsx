@@ -17,6 +17,7 @@ import {
   rewardTiers,
 } from '../data/achievements';
 import { driveFileId } from '../utils/drive';
+import { getClassStudentCounts } from '../utils/calculations';
 
 const storageKey = 'simonaka-achievements-v2';
 const MAX_FILE_SIZE = 1024 * 1024; // 1 MB: dibatasi karena disimpan di localStorage (prototipe)
@@ -601,6 +602,7 @@ export default function Achievements() {
   const totalPages = Math.max(1, Math.ceil(searchResults.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const pagedResults = searchResults.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+  const classStudentCount = useMemo(() => getClassStudentCounts(visibleStudents), [visibleStudents]);
 
   if (!student && !canViewAll) {
     return <div className="rounded-xl border border-border bg-card p-8 text-center text-text-secondary">Belum ada data siswa yang terhubung dengan akun Anda.</div>;
@@ -638,7 +640,7 @@ export default function Achievements() {
                   className="flex min-h-11 flex-col items-start rounded-xl border border-border bg-bg p-4 text-left hover:border-primary-light hover:bg-primary-50/50 transition-colors"
                 >
                   <span className="text-sm font-bold text-text-primary">Kelas {c.name}</span>
-                  <span className="mt-1 text-xs text-text-secondary">{visibleStudents.filter((s) => s.class_id === c.id).length} siswa</span>
+                  <span className="mt-1 text-xs text-text-secondary">{classStudentCount[c.id] || 0} siswa</span>
                   <span className="mt-0.5 text-[11px] text-text-muted">Wali kelas: {c.wali_kelas}</span>
                 </button>
               ))}
@@ -665,17 +667,9 @@ export default function Achievements() {
                 />
               </div>
             </label>
-            <label className="text-xs font-medium text-text-secondary sm:w-56">
-              Kelas
-              <select
-                value={classFilter}
-                onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
-                className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text-primary"
-              >
-                <option value="all">Semua Kelas</option>
-                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
+            <div className="flex min-h-11 items-center rounded-lg border border-border bg-bg px-4 text-xs font-semibold text-text-primary">
+              Kelas {classes.find((c) => c.id === selectedClassId)?.name || '-'}
+            </div>
             <button
               type="button"
               onClick={() => { setSelectedClassId(null); setClassFilter('all'); setQuery(''); setPage(1); }}
@@ -803,7 +797,7 @@ export default function Achievements() {
         {canViewAll && (
           <button
             type="button"
-            onClick={() => { setSelectedId(''); setQuery(''); setClassFilter('all'); setShowForm(false); setNotice(''); }}
+            onClick={() => { setSelectedId(''); setQuery(''); setClassFilter(selectedClassId || 'all'); setPage(1); setShowForm(false); setNotice(''); }}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-xs font-semibold text-text-secondary hover:bg-primary-50 hover:text-primary transition-colors"
           >
             <UserSearch size={15} /> Cari siswa lain
