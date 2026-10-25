@@ -3,17 +3,17 @@ import { useAuth } from '../../context/AuthContext';
 import { useFilters } from '../../context/FilterContext';
 import { academicYears, semesters } from '../../data/academicYears';
 import { getMonitoringSummary } from '../../utils/calculations';
-import { Bell, ChevronRight, User, Calendar, LogOut } from 'lucide-react';
+import { Bell, ChevronRight, Calendar, LogOut } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 
 const pageTitles = {
-  '/': 'Overview',
+  '/': 'Ringkasan',
   '/academic': 'Performa Akademik',
   '/attendance': 'Kehadiran',
   '/class': 'Performa Kelas',
   '/students': 'Monitoring Siswa',
-  '/my-dashboard': 'Dashboard Anak',
-  '/data-management': 'Import Data',
+  '/my-dashboard': 'Dashboard Saya',
+  '/data-management': 'Impor Data',
   '/documents': 'Dokumen',
   '/achievements': 'Prestasi Siswa',
 };
@@ -58,27 +58,27 @@ export default function Header() {
   const currentSem = semesters.find((s) => s.id === filters.semester);
 
   return (
-    <header className="sticky top-0 z-30 bg-card/90 backdrop-blur-xl border-b border-border">
+    <header className="sticky top-0 z-30 bg-card border-b border-border">
       <div className="flex items-center justify-between gap-3 px-4 md:px-7 h-[68px]">
         {/* Kiri: judul & breadcrumb */}
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-text-muted mb-0.5 font-medium">
-            <span>Dashboard</span>
-            <ChevronRight size={11} className="shrink-0" />
-            <span className="truncate text-text-secondary">{pageTitle}</span>
+          <div className="flex items-center gap-2 text-xs font-medium">
+            <span className="hidden sm:inline text-text-muted">Akademik</span>
+            <ChevronRight size={13} className="hidden sm:block shrink-0 text-text-muted" />
+            <span className="truncate text-primary">{pageTitle}</span>
           </div>
-           <h2 className="truncate text-lg font-bold text-text-primary tracking-tight">{pageTitle}</h2>
+          <p className="mt-1 text-[10px] text-text-muted md:hidden">SMA Patra Dharma</p>
         </div>
 
         {/* Kanan: kontrol */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Info tahun ajaran / semester */}
           <div className="hidden xl:flex items-center gap-2 text-xs">
-            <span className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-50 text-primary rounded-lg font-semibold border border-primary-100">
+            <span className="flex items-center gap-1.5 text-text-secondary">
               <Calendar size={12} />
               {currentAY?.name || '-'}
             </span>
-            <span className="px-3 py-1.5 bg-gold-50 text-amber-800 rounded-lg font-semibold border border-gold-100">
+            <span className="border-l border-border pl-2 text-text-secondary">
               {currentSem?.name || '-'}
             </span>
           </div>
@@ -101,7 +101,7 @@ export default function Header() {
               )}
             </button>
             {showNotif && (
-              <div className="fixed right-4 left-4 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 bg-card rounded-2xl border border-border shadow-2xl shadow-primary/10 p-5 z-50">
+              <div className="fixed right-4 left-4 top-[68px] sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 bg-card rounded-lg border border-border shadow-lg p-5 z-50">
                 <h4 className="text-sm font-bold mb-4 text-text-primary">Notifikasi</h4>
                 <div className="space-y-3">
                   {monitoring.total === 0 ? (
@@ -138,9 +138,6 @@ export default function Header() {
 
           {/* Profil */}
           <div className="hidden lg:flex items-center gap-3 pl-3 border-l border-border">
-            <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center">
-              <User size={15} className="text-white" />
-            </div>
             <div className="text-right">
               <p className="text-xs font-semibold text-text-primary leading-tight">{user?.name?.split(',')[0]}</p>
               <p className="text-[10px] text-text-muted font-medium">
@@ -151,12 +148,12 @@ export default function Header() {
           <button
             type="button"
             onClick={logout}
-            aria-label="Logout dari akun"
-            title="Logout"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:border-red-300 hover:bg-red-100"
+            aria-label="Keluar dari akun"
+            title="Keluar"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-bg hover:text-primary"
           >
             <LogOut size={16} aria-hidden="true" />
-            <span>Logout</span>
+            <span className="hidden sm:inline">Keluar</span>
           </button>
         </div>
       </div>

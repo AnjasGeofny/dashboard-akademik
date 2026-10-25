@@ -23,17 +23,17 @@ const roleLabels = {
 
 const menuByRole = {
   management: [
-    { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/', label: 'Ringkasan', icon: LayoutDashboard },
     { path: '/academic', label: 'Performa Akademik', icon: GraduationCap },
     { path: '/attendance', label: 'Kehadiran', icon: CalendarCheck },
     { path: '/class', label: 'Performa Kelas', icon: Users },
     { path: '/students', label: 'Monitoring Siswa', icon: UserSearch },
     { path: '/achievements', label: 'Prestasi Siswa', icon: Trophy },
     { path: '/documents', label: 'Dokumen', icon: FolderOpen },
-    { path: '/data-management', label: 'Import Data', icon: Database },
+    { path: '/data-management', label: 'Impor Data', icon: Database },
   ],
   teacher: [
-    { path: '/', label: 'Overview', icon: LayoutDashboard },
+    { path: '/', label: 'Ringkasan', icon: LayoutDashboard },
     { path: '/academic', label: 'Performa Akademik', icon: GraduationCap },
     { path: '/attendance', label: 'Kehadiran', icon: CalendarCheck },
     { path: '/class', label: 'Performa Kelas', icon: Users },
@@ -58,23 +58,23 @@ export default function Sidebar({ collapsed, setCollapsed }) {
   return (
     <aside
       className={`sidebar-desktop fixed left-0 top-0 h-dvh bg-sidebar flex flex-col z-40
-                  ${isCollapsed ? 'w-[72px]' : 'w-[260px]'}`}
+                  transition-[width] duration-200 ${isCollapsed ? 'w-[72px]' : 'w-[232px]'}`}
     >
       {/* Kop sidebar dengan aksen emas */}
-      <div className={`flex items-center px-5 h-[72px] border-b border-white/10 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+      <div className={`flex shrink-0 items-center px-4 h-[88px] border-b border-white/15 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
         {!isCollapsed && (
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shadow-lg shadow-accent/20">
+            <div className="w-9 h-10 rounded-md bg-accent flex items-center justify-center">
               <GraduationCap size={20} className="text-sidebar" />
             </div>
             <div>
-              <h1 className="text-[15px] font-bold text-white leading-tight tracking-wide">SIMONAKA</h1>
-              <p className="text-[10px] text-white/60 font-medium">SMA Patra Dharma</p>
+              <p className="text-[15px] font-semibold text-white leading-tight">SIMONAKA</p>
+              <p className="text-[10px] text-white/75 mt-1">SMA Patra Dharma</p>
             </div>
           </div>
         )}
         {isCollapsed && (
-          <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shadow-lg shadow-accent/20">
+          <div className="w-10 h-10 rounded-md bg-accent flex items-center justify-center">
             <GraduationCap size={20} className="text-sidebar" />
           </div>
         )}
@@ -93,9 +93,9 @@ export default function Sidebar({ collapsed, setCollapsed }) {
       </div>
 
       {/* Navigasi */}
-      <nav className="flex-1 py-3 px-3 overflow-y-auto">
+      <nav aria-label="Navigasi utama" className="flex-1 py-3 px-3 overflow-y-auto">
         {!isCollapsed && (
-          <p className="text-[10px] font-semibold text-white/60 uppercase tracking-widest px-3 mb-3">Menu Utama</p>
+          <p className="text-[11px] font-medium text-white/65 px-3 mb-3">Monitoring akademik</p>
         )}
         <ul className="space-y-1">
           {menu.map((item) => {
@@ -107,20 +107,19 @@ export default function Sidebar({ collapsed, setCollapsed }) {
               <li key={item.path}>
                 <NavLink
                   to={item.path}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium
-                             transition-all duration-200 group relative
+                  end={item.path === '/'}
+                  aria-label={isCollapsed ? item.label : undefined}
+                  className={`flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-md text-xs font-medium
+                             transition-colors duration-150
                              ${isActive
-                               ? 'bg-accent text-sidebar shadow-md shadow-accent/25'
-                               : 'text-white/60 hover:text-white hover:bg-white/10'
+                               ? 'bg-accent text-sidebar'
+                               : 'text-white/75 hover:text-white hover:bg-white/10'
                              }
                              ${isCollapsed ? 'justify-center px-2.5' : ''}`}
                   title={isCollapsed ? item.label : undefined}
                 >
                   <Icon size={18} className={`shrink-0 ${isActive ? 'text-sidebar' : ''}`} />
                   {!isCollapsed && <span>{item.label}</span>}
-                  {isActive && !isCollapsed && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-white rounded-l-full" />
-                  )}
                 </NavLink>
               </li>
             );
@@ -131,8 +130,8 @@ export default function Sidebar({ collapsed, setCollapsed }) {
       {/* Profil pengguna */}
       <div className={`border-t border-white/10 p-4 ${isCollapsed ? 'px-3' : ''}`}>
         <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
-          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center shrink-0">
-            <span className="text-sidebar text-xs font-bold">
+          <div className="w-9 h-9 rounded-md bg-white/10 flex items-center justify-center shrink-0">
+            <span className="text-white text-xs font-semibold">
               {user?.name?.charAt(0) || 'U'}
             </span>
           </div>
@@ -140,15 +139,15 @@ export default function Sidebar({ collapsed, setCollapsed }) {
             <>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-                <p className="text-[10px] text-white/60 truncate font-medium">
+                <p className="text-[10px] text-white/75 font-medium">
                   {roleLabels[user?.role] || 'Pengguna'}
                 </p>
               </div>
               <button
                 onClick={logout}
-                aria-label="Logout"
-                title="Logout"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/60 hover:text-white hover:bg-red-500/20 transition-all duration-200"
+                aria-label="Keluar dari akun"
+                title="Keluar"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/75 hover:text-white hover:bg-white/10 transition-colors"
               >
                 <LogOut size={15} />
               </button>

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
-import { Users, Award, CalendarCheck, AlertTriangle, ArrowUpRight, CalendarDays } from 'lucide-react';
+import { Users, Award, CalendarCheck, AlertTriangle, ArrowRight } from 'lucide-react';
 import { students } from '../data/students';
 import { academicYears, semesters } from '../data/academicYears';
 import {
@@ -68,37 +68,21 @@ export default function Overview() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl bg-primary p-6 sm:p-8 text-white">
-        <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-light">SMA Patra Dharma · Monitoring Akademik</p>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight">Ringkasan Akademik</h1>
-            <p className="mt-2 text-sm leading-relaxed text-blue-100">Pantau perkembangan nilai, kehadiran, dan siswa yang membutuhkan pendampingan dalam satu tempat.</p>
-          </div>
-          <Link to="/students" className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-semibold text-primary hover:bg-primary-50 transition-colors">
-            Monitoring siswa <ArrowUpRight size={16} />
-          </Link>
+      <section aria-label="Ringkasan dan periode laporan" className="flex flex-col gap-5 border-b border-border pb-6 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary">Ringkasan akademik</h1>
+          <p className="mt-2 text-xs sm:text-sm text-text-secondary">Nilai dan kehadiran seluruh kelas, per semester.</p>
         </div>
-      </section>
-
-      <section aria-label="Pilih periode laporan" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary-50 p-2.5 text-primary"><CalendarDays size={18} /></div>
-          <div>
-            <h2 className="text-sm font-semibold">Periode laporan</h2>
-            <p className="text-xs text-text-secondary mt-0.5">Ringkasan seluruh kelas</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 xl:min-w-80">
           <label className="text-[11px] font-medium text-text-secondary">
             Tahun ajaran
-            <select value={filters.academicYear} onChange={(event) => updateFilter('academicYear', event.target.value)} className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-xs text-text-primary">
+            <select value={filters.academicYear} onChange={(event) => updateFilter('academicYear', event.target.value)} className="mt-1 block h-11 w-full rounded-md border border-border bg-card px-3 text-xs text-text-primary">
               {academicYears.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
             </select>
           </label>
           <label className="text-[11px] font-medium text-text-secondary">
             Semester
-            <select value={semesterId} onChange={(event) => updateFilter('semester', event.target.value)} className="mt-1 block h-11 w-full rounded-lg border border-border bg-bg px-3 text-xs text-text-primary">
+            <select value={semesterId} onChange={(event) => updateFilter('semester', event.target.value)} className="mt-1 block h-11 w-full rounded-md border border-border bg-card px-3 text-xs text-text-primary">
               {availableSemesters.map((semester) => <option key={semester.id} value={semester.id}>{semester.name}</option>)}
             </select>
           </label>
@@ -106,8 +90,9 @@ export default function Overview() {
       </section>
 
       {/* Kartu KPI */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="report-metrics grid grid-cols-2 xl:grid-cols-4 rounded-lg border border-border bg-card">
         <KPICard
+          inline
           title="Total Siswa"
           value={totalStudents}
           icon={Users}
@@ -115,6 +100,7 @@ export default function Overview() {
           subtitle="Siswa terdaftar di sekolah"
         />
         <KPICard
+          inline
           title="Rata-rata Nilai"
           value={avgScore.toFixed(1)}
           icon={Award}
@@ -123,6 +109,7 @@ export default function Overview() {
           changeLabel="dari semester sebelumnya"
         />
         <KPICard
+          inline
           title="Persentase Kehadiran"
           value={`${attPct}%`}
           icon={CalendarCheck}
@@ -131,6 +118,7 @@ export default function Overview() {
           changeLabel="dari semester sebelumnya"
         />
         <KPICard
+          inline
           title="Perlu Perhatian"
           value={monitoring.perhatian}
           icon={AlertTriangle}
@@ -139,17 +127,30 @@ export default function Overview() {
         />
       </div>
 
+      <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+          <p className="text-xs leading-relaxed text-text-secondary">
+            <span className="font-semibold text-text-primary">{monitoring.perhatian} siswa perlu perhatian.</span>{' '}
+            {monitoring.dipantau} siswa lainnya perlu dipantau pada semester ini.
+          </p>
+        </div>
+        <Link to="/students" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-medium text-primary hover:border-primary">
+          Buka monitoring <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </div>
+
       {/* Baris chart 1 */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-5">
         <ChartContainer title="Tren Rata-rata Nilai Akademik" subtitle="Perkembangan nilai per semester">
-          <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" color="#003572" />
+          <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" color="var(--color-primary)" />
         </ChartContainer>
         <ChartContainer title="Rata-rata Nilai per Tingkat" subtitle="Perbandingan antar tingkat kelas">
           <BarChart
             data={gradeLevelData}
             xKey="label"
             yKey="avg"
-            color="#0055a4"
+            color="var(--color-primary-light)"
             yLabel="Rata-rata Nilai"
           />
         </ChartContainer>
@@ -163,10 +164,7 @@ export default function Overview() {
               data={classChartData}
               xKey="label"
               yKey="avg"
-              color={(d, i) => {
-                const colors = ['#003572', '#0055a4', '#2b7dd6', '#f5b731', '#d99a0b', '#059669'];
-                return colors[i % colors.length];
-              }}
+              color="var(--color-primary)"
               yLabel="Rata-rata"
             />
           </ChartContainer>
@@ -183,7 +181,7 @@ export default function Overview() {
             <h2 className="text-sm font-semibold text-text-primary">Siswa yang Memerlukan Perhatian</h2>
             <p className="mt-1 text-xs text-text-secondary">Pilih siswa untuk melihat detail nilai dan kehadirannya.</p>
           </div>
-          <Link to="/students" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-primary hover:bg-primary-50">Lihat semua siswa <ArrowUpRight size={15} /></Link>
+          <Link to="/students" className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-medium text-primary underline underline-offset-4 hover:bg-primary-50">Lihat semua siswa</Link>
         </div>
         <DataTable
           columns={attentionColumns}

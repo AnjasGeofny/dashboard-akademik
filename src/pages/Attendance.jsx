@@ -91,6 +91,10 @@ export default function Attendance() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Kehadiran siswa</h1>
+        <p className="mt-2 text-xs text-text-secondary">Lihat rekap kehadiran dan siswa yang perlu ditindaklanjuti.</p>
+      </div>
       <FilterBar showSubject={false} showClass showGradeLevel />
 
       {/* Kartu KPI */}

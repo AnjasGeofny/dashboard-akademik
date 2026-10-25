@@ -10,7 +10,6 @@ import {
   Trash2,
   ArrowRight,
   RefreshCw,
-  Database,
   FileUp,
   Table2,
   ChevronDown,
@@ -349,62 +348,37 @@ export default function DataManagement() {
   return (
     <div className="space-y-6">
       {/* Banner halaman */}
-      <section className="relative overflow-hidden rounded-2xl bg-primary p-6 sm:p-8 text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-20 bottom-0 h-40 w-40 rounded-full bg-accent/10"
-        />
-        <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-light">
-              SMA Patra Dharma · Manajemen Data
-            </p>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight flex items-center gap-3">
-              <Database size={28} />
-              Import Data
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-blue-100">
-              Upload file Excel atau CSV untuk mengimpor data nilai, kehadiran, dan data siswa ke dalam sistem.
-            </p>
-          </div>
-        </div>
+      <section className="border-b border-border pb-6">
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Impor data</h1>
+        <p className="mt-2 text-xs leading-relaxed text-text-secondary">Unggah file Excel atau CSV berisi nilai, kehadiran, atau data siswa. Hasil impor pada demo ini hanya tersimpan selama halaman dibuka.</p>
       </section>
 
       {/* Indikator langkah */}
       <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between gap-2">
+        <div className="grid grid-cols-4 gap-3">
           {STEPS.map((step, i) => (
-            <div key={step} className="flex items-center gap-2 flex-1 last:flex-none">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div key={step} className="min-w-0" aria-current={i === currentStep ? 'step' : undefined}>
+              <div className="flex flex-col items-start gap-2 min-w-0">
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all duration-300
                     ${
                       i < currentStep
                         ? 'bg-success text-white'
                         : i === currentStep
-                          ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                          ? 'bg-primary text-white'
                           : 'bg-border-light text-text-muted'
                     }`}
                 >
                   {i < currentStep ? <CheckCircle2 size={16} /> : i + 1}
                 </div>
                 <span
-                  className={`text-xs font-medium hidden sm:block truncate ${
+                  className={`text-[10px] sm:text-xs font-medium break-words ${
                     i === currentStep ? 'text-primary' : 'text-text-muted'
                   }`}
                 >
                   {step}
                 </span>
               </div>
-              {i < STEPS.length - 1 && (
-                <div className="flex-1 h-[2px] mx-1 hidden sm:block">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      i < currentStep ? 'bg-success' : 'bg-border-light'
-                    }`}
-                  />
-                </div>
-              )}
             </div>
           ))}
         </div>
@@ -891,29 +865,14 @@ export default function DataManagement() {
           <div className="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
             <Info size={18} />
           </div>
-          <div>
-            <h3 className="text-xs font-semibold text-text-primary">Panduan Import Data</h3>
-            <ul className="mt-2 space-y-1.5 text-xs text-text-secondary leading-relaxed">
-              <li className="flex items-start gap-2">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                Download template CSV terlebih dahulu untuk memastikan format kolom sesuai.
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                File yang didukung: <strong>CSV</strong>, <strong>Excel (.xlsx)</strong>, dan <strong>.xls</strong>.
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                Pastikan baris pertama file berisi header/nama kolom yang sesuai template.
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                Data nilai harus berupa angka 0–100. Data kehadiran harus berupa angka positif.
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-accent mt-1.5 shrink-0" />
-                Sistem akan memvalidasi data secara otomatis sebelum proses import dilakukan.
-              </li>
+          <div className="min-w-0">
+            <h3 className="text-xs font-semibold text-text-primary">Panduan impor data</h3>
+            <ul className="mt-2 list-disc pl-4 space-y-1.5 text-xs text-text-secondary leading-relaxed">
+              <li>Unduh template CSV terlebih dahulu untuk memastikan format kolom sesuai.</li>
+              <li>File yang didukung: CSV, Excel (.xlsx), dan .xls.</li>
+              <li>Pastikan baris pertama file berisi nama kolom yang sesuai template.</li>
+              <li>Data nilai harus berupa angka 0–100. Data kehadiran harus berupa angka positif.</li>
+              <li>Sistem akan memvalidasi data sebelum proses impor dilakukan.</li>
             </ul>
           </div>
         </div>

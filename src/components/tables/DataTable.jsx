@@ -34,9 +34,10 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
   }, [data, sortConfig]);
 
   const totalPages = Math.ceil(sortedData.length / rowsPerPage);
+  const activePage = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedData = sortedData.slice(
-    (currentPage - 1) * rowsPerPage,
-    currentPage * rowsPerPage
+    (activePage - 1) * rowsPerPage,
+    activePage * rowsPerPage
   );
 
   const SortIcon = ({ colKey }) => {
@@ -48,15 +49,15 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-card rounded-xl border border-border p-8 text-center text-text-muted text-sm">
+      <div className="bg-card rounded-lg border border-border p-8 text-center text-text-muted text-sm">
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="bg-card rounded-xl border border-border overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="min-w-0 bg-card rounded-lg border border-border overflow-hidden">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel data, geser untuk melihat seluruh kolom">
         <table className="data-table">
           <thead>
             <tr>
@@ -119,18 +120,19 @@ export default function DataTable({ columns, data, onRowClick, emptyMessage = 'T
         </table>
       </div>
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border-light text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border-light text-sm">
           <span className="text-text-muted text-xs">
-            Menampilkan {(currentPage - 1) * rowsPerPage + 1}-{Math.min(currentPage * rowsPerPage, sortedData.length)} dari {sortedData.length}
+            Menampilkan {(activePage - 1) * rowsPerPage + 1}-{Math.min(activePage * rowsPerPage, sortedData.length)} dari {sortedData.length}
           </span>
-          <div className="flex gap-1">
+          <div className="flex max-w-full flex-wrap gap-1">
             {Array.from({ length: totalPages }, (_, i) => (
               <button
                 key={i}
                 onClick={() => setCurrentPage(i + 1)}
                 aria-label={`Halaman ${i + 1}`}
+                aria-current={activePage === i + 1 ? 'page' : undefined}
                 className={`inline-flex h-11 min-w-11 items-center justify-center rounded px-3 text-xs font-medium transition-colors ${
-                  currentPage === i + 1
+                  activePage === i + 1
                     ? 'bg-primary text-white'
                     : 'text-text-secondary hover:bg-primary-50'
                 }`}

@@ -615,10 +615,10 @@ export default function Achievements() {
     return (
       <div className="space-y-6">
         {/* Banner halaman */}
-        <section className="achv-hero relative overflow-hidden rounded-2xl p-6 text-white sm:p-8">
+        <section className="border-b border-border pb-6">
           <div className="relative z-10">
-            <h1 className="text-2xl font-semibold sm:text-3xl">Prestasi & Pemantauan Siswa</h1>
-            <p className="mt-2 max-w-xl text-sm text-blue-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-primary">Prestasi & pemantauan siswa</h1>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-text-secondary">
               Cari siswa terlebih dahulu untuk melihat {canManage ? 'dan mengelola ' : ''}prestasi akademik, non-akademik, serta pemantauan ibadahnya.
             </p>
           </div>
@@ -757,29 +757,23 @@ export default function Achievements() {
   return (
     <div className="space-y-6">
       {/* Banner halaman */}
-      <section className="achv-hero relative overflow-hidden rounded-2xl p-6 text-white sm:p-8">
+      <section className="border-b border-border pb-6">
         <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold sm:text-3xl">Prestasi & Pemantauan Siswa</h1>
-            <p className="mt-2 max-w-xl text-sm text-blue-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-primary">Prestasi & pemantauan siswa</h1>
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-text-secondary">
               Kelola prestasi akademik & non-akademik {subject}, serta pantau aktivitas keagamaan seperti hafalan Al-Qur'an, bacaan hadis, dan tugas imam salat.
             </p>
           </div>
-          <div className="flex items-center gap-4 rounded-xl bg-white/10 p-4 backdrop-blur">
+          <div className="flex shrink-0 items-center gap-5 text-primary">
             <div className="flex flex-col items-center gap-1">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15">
-                <Trophy size={26} className="text-accent-light" />
-              </div>
               <p className="text-xl font-bold">{stats.totalAchievements}</p>
-              <p className="text-[10px] uppercase tracking-wider text-blue-100">Total Prestasi</p>
+              <p className="text-xs text-text-secondary">Total prestasi</p>
             </div>
-            <div className="h-12 w-px bg-white/15" />
+            <div className="h-10 w-px bg-border" />
             <div className="flex flex-col items-center gap-1">
-              <div className={`achv-medal flex h-14 w-14 items-center justify-center rounded-full ${stats.tier ? `tier-${stats.tier.id}` : 'tier-none'}`}>
-                <Star size={26} className="fill-current" />
-              </div>
               <p className="text-xs font-semibold">{stats.tier?.label || '-'}</p>
-              <p className="text-[10px] uppercase tracking-wider text-blue-100">Reward Ibadah</p>
+              <p className="text-xs text-text-secondary">Penghargaan ibadah</p>
             </div>
           </div>
         </div>

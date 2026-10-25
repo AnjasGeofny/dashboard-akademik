@@ -74,6 +74,10 @@ export default function ClassPerformance() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Performa kelas</h1>
+        <p className="mt-2 text-xs text-text-secondary">Bandingkan nilai dan kehadiran antarkelas pada periode terpilih.</p>
+      </div>
       <FilterBar showSubject={false} showClass={false} showGradeLevel />
 
       {/* Kartu KPI */}

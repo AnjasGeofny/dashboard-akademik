@@ -17,7 +17,7 @@ export default function FilterBar({ showSubject = false, showClass = true, showG
     : classes;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-4">
+    <section aria-label="Filter laporan" className="border-y border-border py-4">
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect
           label="Tahun Ajaran"
@@ -67,9 +67,9 @@ export default function FilterBar({ showSubject = false, showClass = true, showG
           title="Reset Filter"
         >
           <RotateCcw size={13} />
-          Reset
+          Atur ulang
         </button>
       </div>
-    </div>
+    </section>
   );
 }

@@ -46,6 +46,10 @@ export default function StudentMonitoring() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Monitoring siswa</h1>
+        <p className="mt-2 text-xs text-text-secondary">Pilih kelas untuk meninjau nilai, kehadiran, dan status setiap siswa.</p>
+      </div>
       {/* Pilih kelas dulu lewat kartu */}
       {!selectedClassId && (
         <section aria-label="Pilih kelas" className="space-y-4 rounded-xl border border-border bg-card p-5">
