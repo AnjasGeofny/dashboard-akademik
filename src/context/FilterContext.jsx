@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { currentSemester, currentAcademicYear } from '../data/academicYears';
+import { currentSemester, currentAcademicYear, semesters } from '../data/academicYears';
 
 const FilterContext = createContext(null);
 
@@ -15,14 +15,22 @@ export function FilterProvider({ children }) {
   const updateFilter = (key, value) => {
     setFilters((prev) => {
       const next = { ...prev, [key]: value };
+      if (key === 'semester' && value) {
+        const semester = semesters.find((entry) => entry.id === value);
+        if (semester) {
+          next.academicYear = semester.academic_year_id;
+          if (next.academicYear !== prev.academicYear) {
+            next.gradeLevel = null;
+            next.classId = null;
+          }
+        }
+      }
       // Reset dependent filters
       if (key === 'gradeLevel') {
         next.classId = null;
       }
       if (key === 'academicYear') {
-        // Update semester to first semester of new year
-        if (value === 'ay-2024') next.semester = 'sem-2024-1';
-        else if (value === 'ay-2025') next.semester = 'sem-2025-1';
+        next.semester = semesters.find((entry) => entry.academic_year_id === value)?.id ?? null;
         next.gradeLevel = null;
         next.classId = null;
       }

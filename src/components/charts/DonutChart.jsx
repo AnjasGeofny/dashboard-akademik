@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 import useResizeObserver from '../../hooks/useResizeObserver';
 
-export default function DonutChart({ data }) {
+export default function DonutChart({ data, showLegend = true, centerLabel = 'Total' }) {
   const [containerRef, dimensions] = useResizeObserver();
   const svgRef = useRef(null);
   const tooltipRef = useRef(null);
@@ -91,38 +91,44 @@ export default function DonutChart({ data }) {
       .attr('font-size', '11px')
       .attr('font-family', 'Poppins, sans-serif')
       .attr('font-weight', '500')
-      .text('Total');
+      .text(centerLabel);
 
     // Legend below
-    const legendY = size / 2 + 15;
-    const legendGroup = g.append('g')
-      .attr('transform', `translate(0, ${legendY})`);
+    if (showLegend) {
+      const legendY = size / 2 + 15;
+      const legendGroup = g.append('g')
+        .attr('transform', `translate(0, ${legendY})`);
 
-    const legendItemWidth = 85;
-    const totalWidth = data.length * legendItemWidth;
-    const startX = -totalWidth / 2;
+      const legendItemWidth = 85;
+      const totalWidth = data.length * legendItemWidth;
+      const startX = -totalWidth / 2;
 
-    data.forEach((d, i) => {
-      const lg = legendGroup.append('g')
-        .attr('transform', `translate(${startX + i * legendItemWidth}, 0)`);
+      data.forEach((d, i) => {
+        const lg = legendGroup.append('g')
+          .attr('transform', `translate(${startX + i * legendItemWidth}, 0)`);
 
-      lg.append('rect')
-        .attr('width', 10)
-        .attr('height', 10)
-        .attr('rx', 3)
-        .attr('fill', d.color);
+        lg.append('rect')
+          .attr('width', 10)
+          .attr('height', 10)
+          .attr('rx', 3)
+          .attr('fill', d.color);
 
-      lg.append('text')
-        .attr('x', 14)
-        .attr('y', 9)
-        .attr('fill', '#536580')
-        .attr('font-size', '11px')
-        .attr('font-family', 'Poppins, sans-serif')
-        .attr('font-weight', '500')
-        .text(`${d.label}`);
-    });
+        lg.append('text')
+          .attr('x', 14)
+          .attr('y', 9)
+          .attr('fill', '#536580')
+          .attr('font-size', '11px')
+          .attr('font-family', 'Poppins, sans-serif')
+          .attr('font-weight', '500')
+          .text(`${d.label}`);
+      });
+    }
 
-  }, [data, dimensions]);
+    return () => {
+      arcs.interrupt().on('mouseenter', null).on('mouseleave', null);
+      tooltip.classed('visible', false);
+    };
+  }, [data, dimensions, showLegend, centerLabel]);
 
   return (
     <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative' }}>

@@ -18,6 +18,7 @@ import {
 } from '../data/achievements';
 import { driveFileId } from '../utils/drive';
 import { getClassStudentCounts } from '../utils/calculations';
+import StudentAvatar from '../components/cards/StudentAvatar';
 
 const storageKey = 'simonaka-achievements-v2';
 const MAX_FILE_SIZE = 1024 * 1024; // 1 MB: dibatasi karena disimpan di localStorage (prototipe)
@@ -696,7 +697,7 @@ export default function Achievements() {
                       onClick={() => { setSelectedId(s.id); setShowForm(false); setNotice(''); }}
                       className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left hover:border-primary-100 hover:bg-primary-50/50 transition-colors"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-sidebar">{s.name.charAt(0)}</span>
+                      <StudentAvatar student={s} size="sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-text-primary">{s.name}</span>
                         <span className="block text-xs text-text-secondary">NIS: {s.nis} · {cls?.name || 'Tidak terdaftar'}</span>
@@ -782,7 +783,7 @@ export default function Achievements() {
       {/* Info siswa / pemilih siswa */}
       <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-sm font-bold text-sidebar">{student.name.charAt(0)}</div>
+          <StudentAvatar student={student} />
           <div>
             <h2 className="font-semibold">{student.name}</h2>
             <p className="text-xs text-text-secondary">NIS: {student.nis} · Kelas {studentClass?.name || 'Tidak terdaftar'}</p>

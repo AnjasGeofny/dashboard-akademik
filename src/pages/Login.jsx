@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { GraduationCap, Eye, EyeOff, LogIn, Phone, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Phone, ArrowLeft } from 'lucide-react';
 
 // TODO: ganti dengan nomor WhatsApp Tata Usaha sekolah yang sebenarnya sebelum rilis
 const hotlineUrl = 'https://wa.me/6281234567890';
@@ -31,26 +31,35 @@ export default function Login() {
   };
 
   return (
-    <div className="login-bg grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-      <aside className="flex flex-col justify-between bg-sidebar px-6 py-8 text-white sm:px-10 lg:min-h-dvh lg:p-14">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md bg-accent text-sidebar"><GraduationCap size={24} /></div>
-          <div><p className="text-base font-semibold">SIMONAKA</p><p className="text-xs text-white/75">SMA Patra Dharma Balikpapan</p></div>
-        </div>
-        <div className="max-w-md py-8 lg:py-16">
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">Sistem Monitoring<br />Akademik</h1>
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/80">Ikuti perkembangan nilai, kehadiran, dan prestasi siswa SMA Patra Dharma.</p>
-        </div>
-        <p className="hidden border-t border-white/20 pt-5 text-xs text-white/75 lg:block">Akses untuk pengelola, guru, siswa, dan orang tua.</p>
-      </aside>
-      <div className="flex items-center justify-center px-5 py-10 sm:px-10 lg:py-12">
-      <div className="w-full max-w-sm">
+    <div className="login-bg relative flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+      {/* Latar foto udara sekolah. Skala ekstra mencegah tepi blur membuka
+          celah; layer overflow-hidden mencegah hasil skalanya memperluas
+          area scroll halaman. */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <img
+          src={`${import.meta.env.BASE_URL}login-bg.png`}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full scale-110 object-cover opacity-50 blur-sm"
+        />
+      </div>
+      {/* Vignette: menggelap di tepi layar, tetap terang di sekitar kartu */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,38,80,0.55)_70%,rgba(0,38,80,0.92)_100%)]"
+      />
+      <div className="relative z-10 flex w-full max-w-[460px] flex-col">
         {/* Kartu login */}
-        <div>
-          {/* Logo */}
+        <div className="rounded-2xl bg-card p-6 shadow-2xl shadow-black/40 sm:p-8">
+          {/* Brand + judul */}
           <div className="mb-7">
-            <h2 className="text-2xl font-semibold tracking-tight text-primary">{showRecovery ? 'Bantuan akun' : 'Masuk ke akun Anda'}</h2>
-            <p className="mt-2 text-xs leading-relaxed text-text-secondary">Gunakan akun sekolah. Orang tua menggunakan akun siswa.</p>
+            <img
+              src={`${import.meta.env.BASE_URL}smaradha-logo.png`}
+              alt="Logo SMARADHA — SMA Patra Dharma Balikpapan"
+              className="mb-5 h-auto w-full max-w-[320px]"
+            />
+            <h2 className="text-center text-2xl font-semibold tracking-tight text-primary">{showRecovery ? 'Bantuan akun' : 'Dashboard Akademik'}</h2>
+            <p className="mt-2 text-center text-xs leading-relaxed text-text-secondary">Gunakan akun sekolah. Orang tua menggunakan akun siswa.</p>
           </div>
 
           {showRecovery ? (
@@ -138,7 +147,7 @@ export default function Login() {
                 type="button"
                 disabled={loading}
                 onClick={() => { setRecoveryUsername(username); setError(''); setShowRecovery(true); }}
-                className="min-h-11 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                className="inline-flex min-h-11 items-center px-1 -my-3 text-xs font-medium text-primary hover:underline disabled:opacity-50"
               >
                 Lupa kata sandi?
               </button>
@@ -204,12 +213,10 @@ export default function Login() {
               </button>
             </div>
           </div>}
+          <p className="mt-5 text-center text-xs text-text-muted">
+            Versi demo dengan data contoh.
+          </p>
         </div>
-
-        <p className="text-xs text-text-muted mt-5">
-          Versi demo dengan data contoh.
-        </p>
-      </div>
       </div>
     </div>
   );

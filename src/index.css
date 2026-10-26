@@ -164,9 +164,10 @@ body {
 
 /* Halaman login */
 .login-bg {
-  background: var(--color-card);
+  background: var(--color-sidebar);
   min-height: 100dvh;
 }
+
 
 .skip-link {
   position: fixed;

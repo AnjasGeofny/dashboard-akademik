@@ -2,6 +2,30 @@ import { grades } from '../data/grades';
 import { attendance } from '../data/attendance';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
+import { semesters } from '../data/academicYears';
+import { studentClassHistory } from '../data/studentClassHistory';
+
+export function getStudentSemesterHistory(studentId) {
+  return semesters.map((semester) => {
+    const studentGrades = grades.filter((g) => g.student_id === studentId && g.semester_id === semester.id);
+    const studentAttendance = getStudentAttendance(studentId, semester.id);
+    const enrollment = studentClassHistory.find((entry) =>
+      entry.student_id === studentId && entry.academic_year_id === semester.academic_year_id
+    );
+    const studentClass = classes.find((entry) => entry.id === enrollment?.class_id);
+    const avgScore = studentGrades.length ? getAverageScore(studentGrades) : null;
+    const attendancePct = studentAttendance.length ? getAttendancePercentage(studentAttendance) : null;
+    return {
+      semesterId: semester.id,
+      label: semester.label,
+      className: studentClass?.name ?? null,
+      avgScore,
+      attendancePct,
+      status: avgScore !== null && attendancePct !== null ? getStudentStatus(avgScore, attendancePct) : null,
+      hasData: studentGrades.length > 0 || studentAttendance.length > 0,
+    };
+  });
+}
 
 /**
  * Calculate average score from an array of grade objects

@@ -5,6 +5,7 @@ import { alumni, students } from '../data/students';
 import { classes } from '../data/classes';
 import { driveFileId } from '../utils/drive';
 import { getAlumniCountsByYear, getClassStudentCounts } from '../utils/calculations';
+import StudentAvatar from '../components/cards/StudentAvatar';
 
 const storageKey = 'simonaka-document-links-v1';
 const documentTypes = [
@@ -321,7 +322,7 @@ export default function Documents() {
                         onClick={() => setSelectedId(s.id)}
                         className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left hover:border-primary-100 hover:bg-primary-50/50 transition-colors"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-sidebar">{s.name.charAt(0)}</span>
+                        <StudentAvatar student={s} size="sm" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-text-primary">{s.name}</span>
                           <span className="block text-xs text-text-secondary">NIS: {s.nis} · {cls?.name || 'Tidak terdaftar'}</span>
@@ -443,7 +444,7 @@ export default function Documents() {
                         onClick={() => setSelectedId(s.id)}
                         className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-gold-100 bg-card px-4 py-3 text-left hover:border-accent hover:bg-gold-50/50 transition-colors"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-dark text-xs font-bold text-sidebar">{s.name.charAt(0)}</span>
+                        <StudentAvatar student={s} size="sm" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-text-primary">{s.name}</span>
                           <span className="block text-xs text-text-secondary">NIS: {s.nis} · {cls?.name || 'Tidak terdaftar'}</span>
@@ -498,14 +499,17 @@ export default function Documents() {
       {person ? (
         <>
           <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-semibold">{person.name}</h2>
-              <p className="mt-1 text-xs text-text-secondary">
-                NIS: {person.nis} ·{' '}
-                {mode === 'alumni'
-                  ? <>Kelas {personClass?.name || 'Tidak terdaftar'} · <span className="font-semibold text-amber-800">Alumni {person.graduation_year}</span></>
-                  : <>Kelas {personClass?.name || 'Tidak terdaftar'}</>}
-              </p>
+            <div className="flex items-center gap-3">
+              <StudentAvatar student={person} />
+              <div>
+                <h2 className="font-semibold">{person.name}</h2>
+                <p className="mt-1 text-xs text-text-secondary">
+                  NIS: {person.nis} ·{' '}
+                  {mode === 'alumni'
+                    ? <>Kelas {personClass?.name || 'Tidak terdaftar'} · <span className="font-semibold text-amber-800">Alumni {person.graduation_year}</span></>
+                    : <>Kelas {personClass?.name || 'Tidak terdaftar'}</>}
+                </p>
+              </div>
             </div>
             {canViewAll && (
               <button

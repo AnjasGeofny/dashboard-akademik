@@ -1,34 +1,40 @@
 import { useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useFilters } from '../context/FilterContext';
-import { User, Award, CalendarCheck, AlertTriangle, BookOpen, Clock, CircleCheck, TriangleAlert } from 'lucide-react';
+import { Award, CalendarCheck, AlertTriangle, BookOpen, CircleCheck, TriangleAlert } from 'lucide-react';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
 import { subjects } from '../data/subjects';
+import { currentSemester } from '../data/academicYears';
 import {
   getEnrichedStudents,
   getScoreTrend,
   getStudentSubjectScores,
   getStudentAttendance,
   getAttendanceSummary,
-  getStudentStatus,
+  getStudentSemesterHistory,
 } from '../utils/calculations';
 import KPICard from '../components/cards/KPICard';
 import ChartContainer from '../components/charts/ChartContainer';
 import LineChart from '../components/charts/LineChart';
 import BarChart from '../components/charts/BarChart';
-import DonutChart from '../components/charts/DonutChart';
+import StudentAttendanceCard from '../components/cards/StudentAttendanceCard';
 import StatusBadge from '../components/tables/StatusBadge';
+import StudentAvatar from '../components/cards/StudentAvatar';
+import StudentSemesterFilter from '../components/filters/StudentSemesterFilter';
+import StudentSemesterHistory from '../components/tables/StudentSemesterHistory';
 
 export default function ParentDashboard() {
   const { user } = useAuth();
   const { filters } = useFilters();
-  const semesterId = filters.semester;
+  const semesterId = filters.semester || currentSemester;
 
   // Ambil data siswa; akun siswa bisa diakses oleh siswa maupun orang tua
   const childId = user?.student_ids?.[0];
   const child = students.find((s) => s.id === childId);
   const cls = classes.find((c) => c.id === child?.class_id);
+  const history = useMemo(() => getStudentSemesterHistory(childId), [childId]);
+  const selectedPeriod = history.find((entry) => entry.semesterId === semesterId);
 
   const enriched = useMemo(
     () => getEnrichedStudents(semesterId).find((s) => s.id === childId),
@@ -51,13 +57,6 @@ export default function ParentDashboard() {
   );
   const attSummary = useMemo(() => getAttendanceSummary(attRecords), [attRecords]);
 
-  const attendanceDonut = useMemo(() => [
-    { label: 'Hadir', value: attSummary.hadir, color: '#10b981' },
-    { label: 'Izin', value: attSummary.izin, color: '#3b82f6' },
-    { label: 'Sakit', value: attSummary.sakit, color: '#f59e0b' },
-    { label: 'Alpha', value: attSummary.alpha, color: '#ef4444' },
-  ], [attSummary]);
-
   // Aspek yang perlu dipantau
   const weakSubjects = useMemo(
     () => subjectScores.filter((s) => s.score < 75).sort((a, b) => a.score - b.score),
@@ -77,20 +76,22 @@ export default function ParentDashboard() {
       {/* Sambutan */}
       <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center">
-            <User size={28} className="text-amber-700" />
-          </div>
+          <StudentAvatar student={child} size="lg" />
           <div className="flex-1">
             <p className="text-sm text-text-secondary">Selamat datang!</p>
             <h2 className="text-xl font-bold text-text-primary">{child.name}</h2>
             <p className="text-sm text-text-secondary mt-0.5">
-              Kelas {cls?.name} • NIS: {child.nis}
+              Kelas saat ini {cls?.name} • NIS: {child.nis}
             </p>
           </div>
-          <StatusBadge status={enriched.status} />
+          {selectedPeriod?.status && <StatusBadge status={selectedPeriod.status} />}
         </div>
       </div>
 
+      <StudentSemesterFilter semesterId={semesterId} history={history} />
+      {!selectedPeriod?.hasData ? (
+        <p className="py-8 text-center text-sm text-text-secondary">Nilai dan kehadiran pada semester ini belum tersedia.</p>
+      ) : <>
       {/* Kartu KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard title="Rata-rata Nilai" value={enriched.avgScore.toFixed(1)} icon={Award} color="primary" />
@@ -142,12 +143,10 @@ export default function ParentDashboard() {
         <ChartContainer title="Perkembangan Nilai" subtitle="Rata-rata nilai per semester">
           <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" />
         </ChartContainer>
-        <ChartContainer title="Rekap Kehadiran" subtitle="Distribusi kehadiran semester ini" height={280}>
-          <DonutChart data={attendanceDonut} />
-        </ChartContainer>
+        <StudentAttendanceCard summary={attSummary} semesterLabel={selectedPeriod?.label} />
       </div>
 
-      <ChartContainer title="Nilai per Mata Pelajaran" subtitle="Semester saat ini" height={320}>
+      <ChartContainer title="Nilai per Mata Pelajaran" subtitle={selectedPeriod?.label} height={320}>
         <BarChart
           data={subjectScores}
           xKey="subject"
@@ -156,32 +155,6 @@ export default function ParentDashboard() {
           yLabel="Nilai"
         />
       </ChartContainer>
-
-      {/* Ringkasan kehadiran */}
-      <div className="bg-card rounded-xl border border-border p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Clock size={18} className="text-amber-700" />
-          <h3 className="text-sm font-semibold text-text-primary">Ringkasan Kehadiran</h3>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="text-center p-3 bg-success-light/50 rounded-lg">
-            <p className="text-2xl font-bold text-green-700">{attSummary.hadir}</p>
-            <p className="text-xs text-green-700 mt-1">Hadir</p>
-          </div>
-          <div className="text-center p-3 bg-primary-50 rounded-lg">
-            <p className="text-2xl font-bold text-primary">{attSummary.izin}</p>
-            <p className="text-xs text-primary-light mt-1">Izin</p>
-          </div>
-          <div className="text-center p-3 bg-warning-light/50 rounded-lg">
-            <p className="text-2xl font-bold text-amber-700">{attSummary.sakit}</p>
-            <p className="text-xs text-amber-700 mt-1">Sakit</p>
-          </div>
-          <div className="text-center p-3 bg-danger-light/50 rounded-lg">
-            <p className="text-2xl font-bold text-red-700">{attSummary.alpha}</p>
-            <p className="text-xs text-red-600 mt-1">Alpha</p>
-          </div>
-        </div>
-      </div>
 
       {/* Aspek yang perlu dipantau */}
       {weakSubjects.length > 0 && (
@@ -204,6 +177,8 @@ export default function ParentDashboard() {
           </div>
         </div>
       )}
+      </>}
+      <StudentSemesterHistory history={history} semesterId={semesterId} />
     </div>
   );
 }

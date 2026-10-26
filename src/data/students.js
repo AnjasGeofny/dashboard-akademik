@@ -80,22 +80,22 @@ export const studentAccounts = [
  */
 export const alumni = [
   // Angkatan lulus 2024
-  { id: 'al-001', name: 'Rizal Ananda Putra', class_id: 'c-xii-1', nis: '20210001', graduation_year: 2024 },
-  { id: 'al-002', name: 'Dewi Anggraini', class_id: 'c-xii-1', nis: '20210002', graduation_year: 2024 },
-  { id: 'al-003', name: 'Fajar Nugroho', class_id: 'c-xii-2', nis: '20210003', graduation_year: 2024 },
-  { id: 'al-004', name: 'Intan Permata Sari', class_id: 'c-xii-2', nis: '20210004', graduation_year: 2024 },
-  { id: 'al-005', name: 'Bagus Ramadhan', class_id: 'c-xii-1', nis: '20210005', graduation_year: 2024 },
-  { id: 'al-006', name: 'Nadia Kusuma', class_id: 'c-xii-2', nis: '20210006', graduation_year: 2024 },
-  { id: 'al-007', name: 'Arif Hidayat', class_id: 'c-xii-1', nis: '20210007', graduation_year: 2024 },
-  { id: 'al-008', name: 'Salsabila Putri', class_id: 'c-xii-2', nis: '20210008', graduation_year: 2024 },
+  { id: 'al-001', name: 'Rizal Ananda Putra', class_id: 'c-xii-1', nis: '20210001', gender: 'L', graduation_year: 2024 },
+  { id: 'al-002', name: 'Dewi Anggraini', class_id: 'c-xii-1', nis: '20210002', gender: 'P', graduation_year: 2024 },
+  { id: 'al-003', name: 'Fajar Nugroho', class_id: 'c-xii-2', nis: '20210003', gender: 'L', graduation_year: 2024 },
+  { id: 'al-004', name: 'Intan Permata Sari', class_id: 'c-xii-2', nis: '20210004', gender: 'P', graduation_year: 2024 },
+  { id: 'al-005', name: 'Bagus Ramadhan', class_id: 'c-xii-1', nis: '20210005', gender: 'L', graduation_year: 2024 },
+  { id: 'al-006', name: 'Nadia Kusuma', class_id: 'c-xii-2', nis: '20210006', gender: 'P', graduation_year: 2024 },
+  { id: 'al-007', name: 'Arif Hidayat', class_id: 'c-xii-1', nis: '20210007', gender: 'L', graduation_year: 2024 },
+  { id: 'al-008', name: 'Salsabila Putri', class_id: 'c-xii-2', nis: '20210008', gender: 'P', graduation_year: 2024 },
 
   // Angkatan lulus 2023
-  { id: 'al-009', name: 'Andi Saputra', class_id: 'c-xii-1', nis: '20200001', graduation_year: 2023 },
-  { id: 'al-010', name: 'Maya Rahmawati', class_id: 'c-xii-2', nis: '20200002', graduation_year: 2023 },
-  { id: 'al-011', name: 'Doni Prasetyo', class_id: 'c-xii-1', nis: '20200003', graduation_year: 2023 },
-  { id: 'al-012', name: 'Fitriani Zahra', class_id: 'c-xii-2', nis: '20200004', graduation_year: 2023 },
-  { id: 'al-013', name: 'Rangga Wijaya', class_id: 'c-xii-1', nis: '20200005', graduation_year: 2023 },
-  { id: 'al-014', name: 'Tiara Ayu Lestari', class_id: 'c-xii-2', nis: '20200006', graduation_year: 2023 },
+  { id: 'al-009', name: 'Andi Saputra', class_id: 'c-xii-1', nis: '20200001', gender: 'L', graduation_year: 2023 },
+  { id: 'al-010', name: 'Maya Rahmawati', class_id: 'c-xii-2', nis: '20200002', gender: 'P', graduation_year: 2023 },
+  { id: 'al-011', name: 'Doni Prasetyo', class_id: 'c-xii-1', nis: '20200003', gender: 'L', graduation_year: 2023 },
+  { id: 'al-012', name: 'Fitriani Zahra', class_id: 'c-xii-2', nis: '20200004', gender: 'P', graduation_year: 2023 },
+  { id: 'al-013', name: 'Rangga Wijaya', class_id: 'c-xii-1', nis: '20200005', gender: 'L', graduation_year: 2023 },
+  { id: 'al-014', name: 'Tiara Ayu Lestari', class_id: 'c-xii-2', nis: '20200006', gender: 'P', graduation_year: 2023 },
 ];
 
 export const managementUsers = [

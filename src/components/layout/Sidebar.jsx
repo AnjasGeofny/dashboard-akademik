@@ -63,20 +63,24 @@ export default function Sidebar({ collapsed, setCollapsed }) {
       {/* Kop sidebar dengan aksen emas */}
       <div className={`flex shrink-0 items-center px-4 h-[88px] border-b border-white/15 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
         {!isCollapsed && (
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-10 rounded-md bg-accent flex items-center justify-center">
-              <GraduationCap size={20} className="text-sidebar" />
-            </div>
+          <div className="flex items-center gap-3 overflow-hidden">
+            <img
+              src={`${import.meta.env.BASE_URL}smaradha-logo.png`}
+              alt="Logo SMA Patra Dharma Balikpapan"
+              className="h-12 w-12 shrink-0 rounded-full bg-white object-cover object-left"
+            />
             <div>
-              <p className="text-[15px] font-semibold text-white leading-tight">SIMONAKA</p>
-              <p className="text-[10px] text-white/75 mt-1">SMA Patra Dharma</p>
+              <p className="text-[15px] font-semibold leading-tight text-accent">SMARADHA</p>
+              <p className="mt-1 text-[10px] text-white/75">SMA Patra Dharma</p>
             </div>
           </div>
         )}
         {isCollapsed && (
-          <div className="w-10 h-10 rounded-md bg-accent flex items-center justify-center">
-            <GraduationCap size={20} className="text-sidebar" />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}smaradha-logo.png`}
+            alt="Logo SMA Patra Dharma Balikpapan"
+            className="h-10 w-10 rounded-full bg-white object-cover object-left"
+          />
         )}
       </div>
 

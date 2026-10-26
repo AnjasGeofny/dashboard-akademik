@@ -1,32 +1,39 @@
 import { useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useFilters } from '../context/FilterContext';
-import { ArrowLeft, User, Award, CalendarCheck, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Award, CalendarCheck, AlertTriangle } from 'lucide-react';
 import { students } from '../data/students';
 import { classes } from '../data/classes';
 import { subjects } from '../data/subjects';
+import { currentSemester } from '../data/academicYears';
 import {
   getEnrichedStudents,
   getScoreTrend,
   getStudentSubjectScores,
   getStudentAttendance,
   getAttendanceSummary,
+  getStudentSemesterHistory,
 } from '../utils/calculations';
 import KPICard from '../components/cards/KPICard';
 import ChartContainer from '../components/charts/ChartContainer';
 import LineChart from '../components/charts/LineChart';
 import BarChart from '../components/charts/BarChart';
-import DonutChart from '../components/charts/DonutChart';
+import StudentAttendanceCard from '../components/cards/StudentAttendanceCard';
 import StatusBadge from '../components/tables/StatusBadge';
+import StudentAvatar from '../components/cards/StudentAvatar';
+import StudentSemesterFilter from '../components/filters/StudentSemesterFilter';
+import StudentSemesterHistory from '../components/tables/StudentSemesterHistory';
 
 export default function StudentDetail() {
   const { studentId } = useParams();
   const { filters } = useFilters();
   const navigate = useNavigate();
-  const semesterId = filters.semester;
+  const semesterId = filters.semester || currentSemester;
 
   const student = students.find((s) => s.id === studentId);
   const cls = classes.find((c) => c.id === student?.class_id);
+  const history = useMemo(() => getStudentSemesterHistory(studentId), [studentId]);
+  const selectedPeriod = history.find((entry) => entry.semesterId === semesterId);
 
   const enriched = useMemo(
     () => getEnrichedStudents(semesterId).find((s) => s.id === studentId),
@@ -49,13 +56,6 @@ export default function StudentDetail() {
   );
 
   const attSummary = useMemo(() => getAttendanceSummary(attRecords), [attRecords]);
-
-  const attendanceDonut = useMemo(() => [
-    { label: 'Hadir', value: attSummary.hadir, color: '#10b981' },
-    { label: 'Izin', value: attSummary.izin, color: '#3b82f6' },
-    { label: 'Sakit', value: attSummary.sakit, color: '#f59e0b' },
-    { label: 'Alpha', value: attSummary.alpha, color: '#ef4444' },
-  ], [attSummary]);
 
   if (!student || !enriched) {
     return (
@@ -80,19 +80,21 @@ export default function StudentDetail() {
       {/* Profil siswa */}
       <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center">
-            <User size={28} className="text-primary" />
-          </div>
+          <StudentAvatar student={student} size="lg" />
           <div className="flex-1">
             <h2 className="text-xl font-bold text-text-primary">{student.name}</h2>
             <p className="text-sm text-text-secondary">
-              Kelas {cls?.name} • NIS: {student.nis}
+              Kelas saat ini {cls?.name} • NIS: {student.nis}
             </p>
           </div>
-          <StatusBadge status={enriched.status} />
+          {selectedPeriod?.status && <StatusBadge status={selectedPeriod.status} />}
         </div>
       </div>
 
+      <StudentSemesterFilter semesterId={semesterId} history={history} />
+      {!selectedPeriod?.hasData ? (
+        <p className="py-8 text-center text-sm text-text-secondary">Nilai dan kehadiran pada semester ini belum tersedia.</p>
+      ) : <>
       {/* Kartu KPI */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard title="Rata-rata Nilai" value={enriched.avgScore.toFixed(1)} icon={Award} color="primary" />
@@ -111,12 +113,10 @@ export default function StudentDetail() {
         <ChartContainer title="Perkembangan Nilai" subtitle="Rata-rata nilai per semester">
           <LineChart data={trendData} xKey="semester" yKey="avg" yLabel="Rata-rata Nilai" />
         </ChartContainer>
-        <ChartContainer title="Rekap Kehadiran" subtitle="Distribusi kehadiran semester ini" height={280}>
-          <DonutChart data={attendanceDonut} />
-        </ChartContainer>
+        <StudentAttendanceCard summary={attSummary} semesterLabel={selectedPeriod?.label} />
       </div>
 
-      <ChartContainer title="Nilai per Mata Pelajaran" subtitle="Semester saat ini" height={320}>
+      <ChartContainer title="Nilai per Mata Pelajaran" subtitle={selectedPeriod?.label} height={320}>
         <BarChart
           data={subjectScores}
           xKey="subject"
@@ -125,6 +125,8 @@ export default function StudentDetail() {
           yLabel="Nilai"
         />
       </ChartContainer>
+      </>}
+      <StudentSemesterHistory history={history} semesterId={semesterId} />
     </div>
   );
 }
