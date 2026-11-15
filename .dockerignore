@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+.local
+node_modules
+**/node_modules
+dist
+**/dist
+backups
+.codex
+.opencode
+anti-slop
+frontend/src/data
+frontend/src/public

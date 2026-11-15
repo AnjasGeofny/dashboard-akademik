@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dependensi dan artefak lokal yang tidak diterbitkan"
+paths = ['''(^|/)node_modules/''', '''(^|/)\.local/''', '''(^|/)dist/''', '''(^|/)backups/''']
+regexes = ['''^simonaka-achievements-v2$''']

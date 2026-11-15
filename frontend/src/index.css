@@ -1,0 +1,243 @@
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "tailwindcss";
+
+@layer components {
+  .field { @apply mt-1 block min-h-11 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-text-primary focus:outline-2 focus:outline-primary; }
+  .btn-primary { @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary; }
+  .btn-secondary { @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm text-primary focus-visible:outline-2 focus-visible:outline-primary; }
+}
+
+@theme {
+  /* Palet warna resmi SMA Patra Dharma Balikpapan */
+  --color-primary: #003572;
+  --color-primary-light: #0055a4;
+  --color-primary-lighter: #2b7dd6;
+  --color-primary-50: #e8f1fc;
+  --color-primary-100: #c5dbf5;
+  --color-accent: #f5b731;
+  --color-accent-light: #ffc94d;
+  --color-accent-dark: #d99a0b;
+  --color-success: #059669;
+  --color-success-light: #d1fae5;
+  --color-warning: #d97706;
+  --color-warning-light: #fef3c7;
+  --color-danger: #dc2626;
+  --color-danger-light: #fee2e2;
+  --color-bg: #f5f7fb;
+  --color-card: #ffffff;
+  --color-sidebar: #002650;
+  --color-sidebar-hover: #003572;
+  --color-sidebar-active: #0055a4;
+  --color-text-primary: #1a2332;
+  --color-text-secondary: #536580;
+  --color-text-muted: #5f6f84;
+  --color-border: #dce4ed;
+  --color-border-light: #edf1f6;
+  --color-gold-50: #fefbf0;
+  --color-gold-100: #fef3c7;
+  --font-family-sans: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+@theme static {
+  --color-chart-warning: #f4b631;
+  --color-chart-danger: #d83f26;
+}
+
+/* Gaya dasar */
+@layer base {
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-primary-lighter); outline-offset: 3px; }
+}
+
+html {
+  font-family: var(--font-family-sans);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Gaya scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #bfc9d4;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8896a7;
+}
+
+/* D3 Tooltip */
+.d3-tooltip {
+  position: absolute;
+  padding: 10px 14px;
+  background: rgba(0, 37, 80, 0.92);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: var(--font-family-sans);
+  pointer-events: none;
+  z-index: 1000;
+  box-shadow: 0 8px 24px rgba(0, 37, 80, 0.25);
+  line-height: 1.5;
+  max-width: 240px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.d3-tooltip.visible {
+  opacity: 1;
+}
+
+/* Gaya tabel */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.data-table thead th {
+  background: var(--color-bg);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: 4px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.data-table thead th:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-50);
+}
+.data-table thead th:first-child {
+  border-top-left-radius: 8px;
+}
+.data-table thead th:last-child {
+  border-top-right-radius: 8px;
+}
+.data-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+.data-table tbody tr:hover {
+  background: var(--color-primary-50);
+}
+.data-table tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+/* Badge status */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.status-badge.success {
+  background: var(--color-success-light);
+  color: #065f46;
+}
+.status-badge.warning {
+  background: var(--color-warning-light);
+  color: #92400e;
+}
+.status-badge.danger {
+  background: var(--color-danger-light);
+  color: #991b1b;
+}
+
+/* Halaman login */
+.login-bg {
+  background: var(--color-sidebar);
+  min-height: 100dvh;
+}
+
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--color-card);
+  color: var(--color-primary);
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+
+.main-content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+.mobile-nav { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+.report-metric:nth-child(even) { border-left: 1px solid var(--color-border); }
+.report-metric:nth-child(n + 3) { border-top: 1px solid var(--color-border); }
+@media (min-width: 768px) {
+  .main-content { padding-bottom: 2rem; }
+}
+@media (min-width: 1280px) {
+  .report-metric:nth-child(n + 3) { border-top: 0; }
+  .report-metric + .report-metric { border-left: 1px solid var(--color-border); }
+}
+
+/* Container chart */
+.chart-wrapper svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* Navigasi mobile */
+@media (max-width: 767px) {
+  .sidebar-desktop {
+    display: none;
+  }
+}
+
+/* Halaman prestasi */
+.achv-hero {
+  background: linear-gradient(135deg, #002650 0%, #003572 55%, #0055a4 100%);
+}
+@keyframes achvPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.achv-pop {
+  animation: achvPop 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

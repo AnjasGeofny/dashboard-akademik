@@ -1,6 +1,17 @@
 # AGENTS.md — Panduan untuk AI Agent
 
-## Gambaran Proyek
+## Status implementasi backend (menggantikan asumsi prototipe di bawah)
+
+Proyek sekarang menggunakan npm workspaces `frontend/` dan `backend/`. UI aktif mengakses Express `/api/v1`, PostgreSQL schema `app`, dan Supabase Storage privat. Asumsi frontend-only, akun demo, dan impor state lokal pada bagian historis di bawah tidak berlaku untuk aplikasi aktif.
+
+- Source frontend berada di `frontend/src/`. App memakai halaman `LiveOverview`, `LiveStudent`, `LiveRecords`, `LiveImports`, dan `Accounts`; halaman/data prototipe lama belum dihapus, tetapi tidak menjadi fallback produksi.
+- Auth berasal dari server: cookie sesi, CSRF, MFA wajib pengelola, dan kepemilikan siswa. Jangan memasukkan password/API key ke frontend atau menghidupkan login demo.
+- Agregasi aktif berada di view `backend/migrations/002_analytics.sql` dan modul `backend/src/modules/analytics/`. `frontend/src/utils/metrics.js` hanya membentuk data presentasi. Setiap mutasi data memperbarui `data_revision` dan audit dalam transaksi.
+- Migrasi berurutan di `backend/migrations/`. Jangan mengedit migrasi yang sudah diterapkan; tambahkan file baru. Kredensial migrasi tidak dipasang di runtime web produksi.
+- `npm run dev`: backend; `npm run dev:frontend`: Vite; `npm run build`: frontend; `npm run lint`: dua workspace; `npm test`: suite Node. Isi `TEST_DATABASE_URL` agar integrasi PostgreSQL tidak dilewati.
+- Referensi implementasi: `README.md`, `docs/backend-architecture.md`, `docs/operations.md`, `docs/backend-verification.md`, dan `docs/openapi.json`. Pertahankan JavaScript, D3, token tema, Bahasa Indonesia, dan role yang sama.
+
+## Gambaran Proyek historis
 
 **SIMONAKA** (Sistem Monitoring Akademik) — dashboard web untuk SMA Patra Dharma Balikpapan. Proyek ini **frontend-only**: seluruh data masih berupa mock statis di `src/data/`, autentikasi berjalan di sisi klien saja, belum ada backend/database (rencana ke depan: Supabase/Firebase, lihat `catatan.md`). Spesifikasi kebutuhan ada di `catatan.md` (notulen) dan `docs/class-diagram.md` (perancangan UML).
 
