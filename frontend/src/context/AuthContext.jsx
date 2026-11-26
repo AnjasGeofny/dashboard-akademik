@@ -32,14 +32,6 @@ export function AuthProvider({ children }) {
     if (result.user) setUser(result.user);
     return result;
   };
-  const verify = async (code) => {
-    const result = await api("/auth/mfa/verify", {
-      method: "POST",
-      body: { code },
-    });
-    if (result.user && !result.recovery_codes) setUser(result.user);
-    return result;
-  };
   const logout = async () => {
     setError("");
     try {
@@ -56,9 +48,7 @@ export function AuthProvider({ children }) {
         user,
         loading,
         error,
-        setUser,
         login,
-        verify,
         logout,
         isAuthenticated: !!user,
       }}

@@ -127,14 +127,12 @@ export function analyticsRoutes(db) {
       [student],
     );
     const { rows: subjects } = await db.query(
-      `SELECT su.id AS subject_id,su.code,su.name AS subject,g.score FROM enrollments e
-      JOIN class_subjects cs ON cs.class_id=e.class_id AND cs.semester_id=e.semester_id JOIN subjects su ON su.id=cs.subject_id
-      LEFT JOIN report_grades g ON g.student_id=e.student_id AND g.semester_id=e.semester_id AND g.subject_id=su.id
-      WHERE e.student_id=$1 AND e.semester_id=$2 ORDER BY su.name`,
+      `SELECT su.id AS subject_id,su.code,su.name AS subject,g.score FROM report_grades g JOIN subjects su ON su.id=g.subject_id
+      WHERE g.student_id=$1 AND g.semester_id=$2 ORDER BY su.name`,
       [student, semester],
     );
     const { rows: attendance } = await db.query(
-      `SELECT to_char(month,'YYYY-MM') AS month,total_days,hadir,izin,sakit,alpa FROM attendance_monthly WHERE student_id=$1 AND semester_id=$2 ORDER BY month`,
+      `SELECT to_char(month,'YYYY-MM') AS month,total_days,hadir,izin,sakit,alpa FROM attendance_monthly WHERE student_id=$1 AND semester_id=$2 AND NOT EXISTS(SELECT 1 FROM attendance_semester WHERE student_id=$1 AND semester_id=$2) ORDER BY month`,
       [student, semester],
     );
     const { rows: subjectSeries } = await db.query(
@@ -149,7 +147,7 @@ export function analyticsRoutes(db) {
     } = await db.query(
       `SELECT coalesce(sum(total_days),0)::int AS total_days,coalesce(sum(hadir),0)::int AS hadir,
       coalesce(sum(izin),0)::int AS izin,coalesce(sum(sakit),0)::int AS sakit,coalesce(sum(alpa),0)::int AS alpha
-      FROM attendance_monthly WHERE student_id=$1 AND semester_id=$2`,
+      FROM student_metrics WHERE student_id=$1 AND semester_id=$2`,
       [student, semester],
     );
     res.json({

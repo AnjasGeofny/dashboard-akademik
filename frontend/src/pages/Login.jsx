@@ -3,14 +3,11 @@ import { Eye, EyeOff, LogIn, ArrowLeft, Phone } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, clearSession } from "../services/api";
 export default function Login() {
-  const { login, verify, setUser, error: sessionError } = useAuth();
+  const { login, error: sessionError } = useAuth();
   const [stage, setStage] = useState("login"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [setup, setSetup] = useState(null),
-    [codes, setCodes] = useState(null),
-    [next, setNext] = useState(null),
     [showPassword, setShowPassword] = useState(false),
     [showHelp, setShowHelp] = useState(false);
   const submitting = useRef(false);
@@ -30,17 +27,8 @@ export default function Login() {
         setNotice("Kata sandi diperbarui. Silakan masuk kembali.");
         return;
       }
-      const result =
-        stage === "login"
-          ? await login(values.username, values.password)
-          : await verify(values.code);
-      if (result.recovery_codes) {
-        setCodes(result.recovery_codes);
-        setNext(result);
-        setStage("recovery");
-      } else setStage(result.stage === "full" ? "login" : result.stage);
-      if (result.stage === "mfa" && !result.mfa_enrolled)
-        setSetup(await api("/auth/mfa/setup", { method: "POST" }));
+      const result = await login(values.username, values.password);
+      setStage(result.stage === "password" ? "password" : "login");
     } catch (e) {
       setError(e.message);
     } finally {
@@ -63,11 +51,7 @@ export default function Login() {
         <h1 className="text-center text-2xl font-semibold tracking-tight text-primary">
           {showHelp ? "Bantuan akun" : stage === "login"
             ? "Dashboard Akademik"
-            : stage === "mfa"
-              ? "Verifikasi pengelola"
-              : stage === "password"
-                ? "Ganti kata sandi sementara"
-                : "Simpan kode pemulihan"}
+            : "Ganti kata sandi sementara"}
         </h1>
         <p className="text-center text-xs leading-relaxed text-text-secondary">Gunakan akun sekolah. Orang tua menggunakan akun siswa.</p>
         {notice && (
@@ -86,27 +70,6 @@ export default function Login() {
             <p className="text-sm leading-relaxed text-text-secondary">Hubungi Tata Usaha SMA Patra Dharma untuk verifikasi identitas dan pengaturan ulang kata sandi. Siapkan NIS atau username akun Anda.</p>
             <button type="button" className="btn-secondary gap-2" onClick={() => setShowHelp(false)}><ArrowLeft size={16} /> Kembali ke login</button>
           </section>
-        ) : stage === "recovery" ? (
-          <>
-            <p className="text-sm">
-              Simpan kode berikut di tempat pribadi. Setiap kode hanya dapat
-              digunakan sekali dan tidak ditampilkan lagi.
-            </p>
-            <pre className="overflow-auto rounded-lg bg-bg p-3 text-sm">
-              {codes.join("\n")}
-            </pre>
-            <button
-              className="btn-primary"
-              onClick={() => {
-                setCodes(null);
-                if (next.user) setUser(next.user);
-                else setStage(next.stage);
-                setNext(null);
-              }}
-            >
-              Saya sudah menyimpan kode
-            </button>
-          </>
         ) : (
           <form onSubmit={submit} className="space-y-5">
             {stage === "login" && (
@@ -139,31 +102,6 @@ export default function Login() {
                   </div>
                 </div>
                 <div className="text-right"><button type="button" disabled={busy} className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline" onClick={() => setShowHelp(true)}>Lupa kata sandi?</button></div>
-              </>
-            )}
-            {stage === "mfa" && (
-              <>
-                {setup && (
-                  <div className="space-y-2 text-sm">
-                    <p>
-                      Tambahkan akun SIMONAKA di aplikasi authenticator
-                      menggunakan kunci berikut, lalu masukkan kode enam digit.
-                    </p>
-                    <code className="block break-all rounded-lg bg-bg p-3">
-                      {setup.secret}
-                    </code>
-                  </div>
-                )}
-                <label className="block text-sm">
-                  Kode authenticator atau kode pemulihan
-                  <input
-                    name="code"
-                    required
-                    autoComplete="one-time-code"
-                    maxLength={100}
-                    className="field"
-                  />
-                </label>
               </>
             )}
             {stage === "password" && (
@@ -202,9 +140,7 @@ export default function Login() {
                 ? "Memproses…"
                 : stage === "login"
                   ? "Masuk"
-                  : stage === "password"
-                    ? "Simpan kata sandi"
-                    : "Verifikasi"}
+                  : "Simpan kata sandi"}
             </button>
             {stage !== "login" && (
               <button
@@ -212,7 +148,6 @@ export default function Login() {
                 className="btn-secondary w-full"
                 onClick={() => {
                   setStage("login");
-                  setSetup(null);
                   setError("");
                 }}
               >

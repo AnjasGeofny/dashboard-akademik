@@ -134,7 +134,7 @@ function DocumentCard({ type, studentId, record, canManage, reload }) {
           Dokumen belum ditambahkan oleh sekolah.
         </p>
       )}
-      {canManage && (
+      {canManage && !record?.file_id && (
         <form
           onSubmit={save}
           className="space-y-3 border-t border-border-light pt-5"
@@ -248,8 +248,8 @@ function StudentDocuments({ studentId, selected, onBack }) {
             )}
           </ApiState>
           <p className="mt-5 text-xs text-text-secondary">
-            Dokumen sekolah menggunakan Google Drive dan mengikuti izin akses
-            file. Pastikan akun Google penerima diberi akses ke file.
+            Untuk dokumen yang ditautkan dari Google Drive, akun Google penerima
+            memerlukan izin akses ke file.
           </p>
         </>
       )}

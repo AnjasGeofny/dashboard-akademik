@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { models } from "./modules/academic/models.js";
-import { templates } from "./modules/imports/templates.js";
+import { templates, downloadableKinds } from "./modules/imports/templates.js";
 import { recordSchemas } from "./modules/student-records/routes.js";
 import { documentResponses } from "./openapi-responses.js";
 const json = (schema) => ({ "application/json": { schema } });
@@ -89,18 +89,15 @@ for (const [route, fields] of Object.entries({
     username: { type: "string" },
     password: { type: "string", maxLength: 128 },
   },
-  "mfa/setup": {},
-  "mfa/verify": { code: { type: "string" } },
   "change-password": {
     current_password: { type: "string" },
     password: { type: "string", minLength: 15, maxLength: 128 },
   },
-  reauthenticate: { password: { type: "string" }, code: { type: "string" } },
-  "mfa/reset": {},
+  reauthenticate: { password: { type: "string", minLength: 1, maxLength: 128 } },
   logout: {},
 }))
   paths[`/auth/${route}`] = {
-    post: operation(route, route === "login" ? "anonymous" : "session", {
+    post: operation(route, route === "login" ? "anonymous" : route === "reauthenticate" ? "management" : "session", {
       type: "object",
       properties: fields,
       required: Object.keys(fields),
@@ -141,12 +138,18 @@ paths["/imports/templates"] = {
   get: operation("Daftar template impor", "management"),
 };
 paths["/imports/templates/{kind}"] = {
-  get: operation("Unduh CSV atau XLSX v1", "management", null, [
+  get: operation("Unduh template akademik per semester atau alumni", "management", null, [
     {
       name: "kind",
       in: "path",
       required: true,
-      schema: { type: "string", enum: Object.keys(templates) },
+      schema: { type: "string", enum: downloadableKinds },
+    },
+    {
+      name: "semester_id",
+      in: "query",
+      description: "Wajib untuk workbook akademik",
+      schema: { type: "string", format: "uuid" },
     },
     { name: "format", in: "query", schema: { enum: ["csv", "xlsx"] } },
   ]),
@@ -359,6 +362,49 @@ paths["/document-roster"] = {
     ],
   ),
 };
+const documentType = {
+  name: "type",
+  in: "path",
+  required: true,
+  schema: { enum: ["tka", "diploma"] },
+};
+paths["/document-uploads/{type}/preview"] = {
+  post: operation(
+    "Cocokkan nama PDF dengan NIS",
+    "management",
+    {
+      type: "object",
+      required: ["names"],
+      properties: {
+        names: { type: "array", maxItems: 500, items: { type: "string" } },
+      },
+    },
+    [documentType],
+  ),
+};
+paths["/document-uploads/{type}"] = {
+  post: {
+    ...operation("Simpan PDF yang dipilih pada pratinjau", "management", null, [
+      documentType,
+      csrf,
+    ]),
+    requestBody: {
+      required: true,
+      content: {
+        "multipart/form-data": {
+          schema: {
+            type: "object",
+            required: ["file", "version"],
+            properties: {
+              file: { type: "string", format: "binary" },
+              version: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+  },
+};
 paths["/files/{studentId}"] = {
   post: {
     ...operation(
@@ -399,13 +445,31 @@ paths["/document-links/{id}/open"] = {
   ),
 };
 paths["/users"] = {
-  get: operation("Daftar akun", "management", null, pagination),
+  get: operation("Daftar akun", "management", null, [
+    ...pagination,
+    {
+      name: "role",
+      in: "query",
+      schema: { enum: ["management", "teacher", "student"] },
+    },
+    { name: "search", in: "query", schema: { type: "string" } },
+  ]),
   post: operation(
     "Buat akun; wajib autentikasi ulang lima menit terakhir",
     "management",
     {
       type: "object",
-      required: ["username", "name", "role"],
+      required: ["role"],
+      oneOf: [
+        {
+          properties: { role: { const: "student" } },
+          required: ["student_id"],
+        },
+        {
+          properties: { role: { enum: ["teacher", "management"] } },
+          required: ["username", "name"],
+        },
+      ],
       properties: {
         username: { type: "string" },
         name: { type: "string" },
@@ -418,12 +482,15 @@ paths["/users"] = {
 };
 paths["/users/{id}"] = {
   patch: operation(
-    "Aktif/nonaktif; membatalkan sesi",
+    "Ubah status akses atau nama tampilan staf",
     "management",
     {
       type: "object",
-      required: ["active"],
-      properties: { active: { type: "boolean" } },
+      oneOf: [{ required: ["active"] }, { required: ["name"] }],
+      properties: {
+        active: { type: "boolean" },
+        name: { type: "string", minLength: 1, maxLength: 200 },
+      },
       additionalProperties: false,
     },
     [pathId],
@@ -431,7 +498,7 @@ paths["/users/{id}"] = {
 };
 paths["/users/{id}/reset-password"] = {
   post: operation(
-    "Reset akun guru/siswa; tidak menghapus MFA",
+    "Reset kata sandi akun guru/siswa",
     "management",
     { type: "object" },
     [pathId],

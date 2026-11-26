@@ -16,7 +16,9 @@ if (
   );
 }
 const db = createPool(url.href);
-const marker = "local_demo_50_v1";
+const marker = "local_demo_400_v1";
+const studentCount = 400;
+const firstNis = 20260001;
 const password = randomBytes(18).toString("base64url");
 const subjects = [
   ["MAT", "Matematika"],
@@ -102,9 +104,25 @@ try {
         .rowCount
     )
       return { existing: true };
-    if ((await c.query("SELECT 1 FROM students LIMIT 1")).rowCount)
+    const upgrade =
+      (
+        await c.query(
+          "SELECT 1 FROM audit_logs WHERE action='local_demo_50_v1' LIMIT 1",
+        )
+      ).rowCount > 0;
+    const existingStudents = (
+      await c.query("SELECT id,nis,nisn FROM students ORDER BY nis")
+    ).rows;
+    if (
+      existingStudents.length !== (upgrade ? 50 : 0) ||
+      existingStudents.some(
+        (student, i) =>
+          student.nis !== String(firstNis + i) ||
+          student.nisn !== `009900${String(i + 1).padStart(4, "0")}`,
+      )
+    )
       throw new Error(
-        "Seed pertama hanya untuk database tanpa siswa agar tidak mencampur data sekolah dengan fixture.",
+        "Seed memerlukan database tanpa siswa atau kumpulan asli 50 siswa dummy lokal.",
       );
     const subjectIds = [];
     for (const [code, name] of subjects) {
@@ -139,15 +157,13 @@ try {
         )
       ).rows[0].id;
       const classes = [];
-      for (let group = 0; group < 5; group++) {
+      const sections = { 10: 0, 11: 0, 12: 0 };
+      for (let group = 0; group < 15; group++) {
         const level =
           yearName === "2026/2027"
-            ? [10, 10, 11, 11, 12][group]
-            : [10, 10, 10, 10, 11][group];
-        const code =
-          yearName === "2026/2027"
-            ? ["X-1", "X-2", "XI-1", "XI-2", "XII-1"][group]
-            : ["X-1", "X-2", "X-3", "X-4", "XI-1"][group];
+            ? [10, 10, 11, 11, 12][group % 5]
+            : [10, 10, 10, 10, 11][group % 5];
+        const code = `${{ 10: "X", 11: "XI", 12: "XII" }[level]}-${++sections[level]}`;
         classes.push(
           (
             await c.query(
@@ -189,51 +205,70 @@ try {
           )
         ).rows[0].id,
       );
-    for (let i = 0; i < 50; i++) {
-      const nis = String(20260001 + i),
-        name = `${firstNames[i]} ${surnames[i % 10]} (Dummy)`;
-      const student = (
+    for (let i = 0; i < studentCount; i++) {
+      const scenario = i % 10;
+      const existing = existingStudents[i];
+      if (existing && (i < 20 || scenario < 8)) continue;
+      let student = existing?.id;
+      if (!existing) {
+        const nis = String(firstNis + i);
+        const surname =
+          surnames[(i + Math.floor(i / firstNames.length)) % surnames.length];
+        const name = `${firstNames[i % firstNames.length]} ${surname} (Dummy)`;
+        student = (
+          await c.query(
+            "INSERT INTO students(nis,nisn,name,gender,parent_name) VALUES($1,$2,$3,$4,$5) RETURNING id",
+            [
+              nis,
+              `009900${String(i + 1).padStart(4, "0")}`,
+              name,
+              i % 2 ? "P" : "L",
+              `Orang Tua Dummy ${i + 1}`,
+            ],
+          )
+        ).rows[0].id;
         await c.query(
-          "INSERT INTO students(nis,nisn,name,gender,parent_name) VALUES($1,$2,$3,$4,$5) RETURNING id",
-          [
-            nis,
-            `009900${String(i + 1).padStart(4, "0")}`,
-            name,
-            i % 2 ? "P" : "L",
-            `Orang Tua Dummy ${i + 1}`,
-          ],
-        )
-      ).rows[0].id;
-      await c.query(
-        "INSERT INTO users(username,name,role,student_id,password_hash,temporary_expires_at) VALUES($1,$2,'student',$3,$4,now()+interval '24 hours')",
-        [nis, name, student, await hashPassword(password)],
-      );
-      for (let p = 0; p < periods.length; p++) {
-        const period = periods[p],
-          group = Math.floor(i / 10),
-          scenario = i % 10;
-        await c.query(
-          "INSERT INTO enrollments(student_id,semester_id,class_id) VALUES($1,$2,$3)",
-          [student, period.semester, period.classes[group]],
+          "INSERT INTO users(username,name,role,student_id,password_hash,temporary_expires_at) VALUES($1,$2,'student',$3,$4,now()+interval '24 hours')",
+          [nis, name, student, await hashPassword(password)],
         );
+      }
+      for (let p = 0; p < periods.length; p++) {
+        if (existing && p !== 2) continue;
+        const period = periods[p];
+        const group = Math.floor(i / 10) % period.classes.length;
+        if (!existing)
+          await c.query(
+            "INSERT INTO enrollments(student_id,semester_id,class_id) VALUES($1,$2,$3)",
+            [student, period.semester, period.classes[group]],
+          );
         for (let s = 0; s < subjectIds.length; s++) {
-          if (p === 2 && scenario === 9 && s === 9) continue;
+          const legacyMissingGrade = p === 2 && scenario === 9 && s === 9;
+          if (
+            (legacyMissingGrade && i < 20) ||
+            (existing && !legacyMissingGrade)
+          )
+            continue;
           const base =
             scenario < 4 ? 84 : scenario < 6 ? 74 : scenario < 8 ? 62 : 82;
           const score = Math.min(100, base + ((i + s * 2) % 7) + p);
           await c.query(
-            "INSERT INTO report_grades(student_id,semester_id,subject_id,score) VALUES($1,$2,$3,$4)",
+            "INSERT INTO report_grades(student_id,semester_id,subject_id,score) VALUES($1,$2,$3,$4) ON CONFLICT (student_id,semester_id,subject_id) DO NOTHING",
             [student, period.semester, subjectIds[s], score],
           );
         }
-        if (p === 2 && scenario === 8) continue;
+        const legacyMissingAttendance = p === 2 && scenario === 8;
+        if (
+          (legacyMissingAttendance && i < 20) ||
+          (existing && !legacyMissingAttendance)
+        )
+          continue;
         for (let m = 0; m < 3; m++) {
           const month = new Date(`${period.begin}T00:00:00Z`);
           month.setUTCMonth(month.getUTCMonth() + m);
           const hadir =
             scenario < 4 ? 19 : scenario < 6 ? 16 : scenario < 8 ? 13 : 19;
           await c.query(
-            "INSERT INTO attendance_monthly(student_id,semester_id,month,total_days,hadir,izin,sakit,alpa) VALUES($1,$2,$3,20,$4,1,0,$5)",
+            "INSERT INTO attendance_monthly(student_id,semester_id,month,total_days,hadir,izin,sakit,alpa) VALUES($1,$2,$3,20,$4,1,0,$5) ON CONFLICT (student_id,semester_id,month) DO NOTHING",
             [
               student,
               period.semester,
@@ -244,6 +279,7 @@ try {
           );
         }
       }
+      if (existing) continue;
       await c.query(
         "INSERT INTO extracurricular_memberships(student_id,extracurricular_id,academic_year_id,role,status) VALUES($1,$2,$3,$4,'Aktif')",
         [
@@ -270,27 +306,28 @@ try {
           ],
         );
     }
-    await c.query(
-      "INSERT INTO users(username,name,role,password_hash,temporary_expires_at) VALUES('guru_dummy','Guru Dummy','teacher',$1,now()+interval '24 hours')",
-      [await hashPassword(password)],
-    );
+    if (!upgrade)
+      await c.query(
+        "INSERT INTO users(username,name,role,password_hash,temporary_expires_at) VALUES('guru_dummy','Guru Dummy','teacher',$1,now()+interval '24 hours')",
+        [await hashPassword(password)],
+      );
     await c.query("UPDATE data_revision SET revision=revision+1 WHERE id=1");
     await audit(c, null, marker, "students", null, {
-      students: 50,
+      students: studentCount,
       semesters: 3,
       subjects: 10,
       synthetic: true,
     });
-    return { existing: false };
-  });
-  if (!result.existing) {
+    const accountsFile = upgrade
+      ? ".local/dummy-accounts-51-400.json"
+      : ".local/dummy-accounts.json";
     await mkdir(".local", { recursive: true });
     await writeFile(
-      ".local/dummy-accounts.json",
+      accountsFile,
       JSON.stringify(
         {
-          student_usernames: "20260001 sampai 20260050",
-          teacher_username: "guru_dummy",
+          student_usernames: `${firstNis + existingStudents.length} sampai ${firstNis + studentCount - 1}`,
+          ...(!upgrade && { teacher_username: "guru_dummy" }),
           temporary_password: password,
           expires_in: "24 jam",
           must_change_password: true,
@@ -300,11 +337,12 @@ try {
       ),
       { mode: 0o600 },
     );
-  }
+    return { existing: false, accountsFile };
+  });
   console.log(
     result.existing
       ? "Fixture sudah tersedia; data dan kata sandi tidak diubah."
-      : "50 siswa dummy berhasil dibuat. Akses akun sementara tersimpan di .local/dummy-accounts.json.",
+      : `${studentCount} siswa dummy tersedia. Akses akun baru tersimpan di ${result.accountsFile}.`,
   );
   console.log(
     JSON.stringify(

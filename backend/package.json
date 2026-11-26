@@ -4,8 +4,8 @@
   "dependencies": {
     "express": "^5.1.0", "pg": "^8.16.3", "zod": "^4.1.12",
     "argon2": "^0.44.0", "helmet": "^8.1.0", "multer": "^2.0.2",
-    "papaparse": "^5.5.3", "exceljs": "^4.4.0", "yauzl": "^3.2.0",
-    "sharp": "^0.35.5", "pdf-lib": "^1.17.1", "otpauth": "^9.4.1"
+    "papaparse": "^5.5.3", "exceljs": "^4.4.0", "jszip": "^3.10.1", "saxes": "^5.0.1", "yauzl": "^3.2.0",
+    "sharp": "^0.35.5", "pdf-lib": "^1.17.1"
   },
   "devDependencies": {"supertest": "^7.1.4"}
 }

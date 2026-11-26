@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Award,
   CalendarCheck,
@@ -19,7 +20,6 @@ import StatusBadge from "../components/tables/StatusBadge";
 import ChartContainer from "../components/charts/ChartContainer";
 import LineChart from "../components/charts/LineChart";
 import BarChart from "../components/charts/BarChart";
-import ServerTable from "../components/ServerTable";
 import { numberLabel, trendChartData } from "../utils/metrics";
 import { getStudentDashboardView } from "../utils/studentDashboard";
 
@@ -41,7 +41,7 @@ function DashboardContent({ data, semester }) {
         .map((row) => ({ semester: row.label, avg: row.score }))
     : trendChartData(data.series);
   const hasData =
-    summary && (summary.subjects_recorded > 0 || summary.months_recorded > 0);
+    summary && (summary.subjects_recorded > 0 || summary.total_days > 0);
   const status = summary?.status;
   return (
     <div className="space-y-6">
@@ -109,9 +109,8 @@ function DashboardContent({ data, semester }) {
             />
           </div>
           <p className="text-xs text-text-secondary">
-            Nilai tercatat {summary.subjects_recorded} dari{" "}
-            {summary.subjects_expected} mapel · Kehadiran tersedia untuk{" "}
-            {summary.months_recorded} bulan.
+            Nilai tercatat untuk {summary.subjects_recorded} mapel. Jumlah hari
+            tercatat semester ini {summary.total_days}.
           </p>
           <section className="rounded-xl border border-border bg-card p-6">
             <div className="mb-4 flex items-center gap-2">
@@ -160,41 +159,41 @@ function DashboardContent({ data, semester }) {
             </div>
           </section>
           <div className="grid gap-4 lg:grid-cols-2">
-              <ChartContainer
-                title="Perkembangan Nilai"
-                subtitle={
-                  subject
-                    ? "Perbandingan kode mapel yang sama"
-                    : "Rata-rata nilai per semester; mapel dapat berbeda antarsemester"
-                }
-                controls={
-                  <label className="block text-xs font-medium text-text-secondary">
-                    Mata pelajaran
-                    <select
-                      className="field min-w-0"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                    >
-                      <option value="">Rata-rata semua mapel</option>
-                      {subjectOptions.map(([code, name]) => (
-                        <option key={code} value={code}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                }
-                height={240}
-                isEmpty={!series.some((row) => row.avg !== null)}
-              >
-                <LineChart
-                  data={series}
-                  xKey="semester"
-                  yKey="avg"
-                  yLabel={subject ? "Nilai" : "Rata-rata Nilai"}
-                  yDomain={[0, 100]}
-                />
-              </ChartContainer>
+            <ChartContainer
+              title="Perkembangan Nilai"
+              subtitle={
+                subject
+                  ? "Perbandingan kode mapel yang sama"
+                  : "Rata-rata nilai per semester; mapel dapat berbeda antarsemester"
+              }
+              controls={
+                <label className="block text-xs font-medium text-text-secondary">
+                  Mata pelajaran
+                  <select
+                    className="field min-w-0"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                  >
+                    <option value="">Rata-rata semua mapel</option>
+                    {subjectOptions.map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              }
+              height={240}
+              isEmpty={!series.some((row) => row.avg !== null)}
+            >
+              <LineChart
+                data={series}
+                xKey="semester"
+                yKey="avg"
+                yLabel={subject ? "Nilai" : "Rata-rata Nilai"}
+                yDomain={[0, 100]}
+              />
+            </ChartContainer>
             <StudentAttendanceCard
               summary={data.attendance_summary}
               semesterLabel={period?.label}
@@ -246,31 +245,6 @@ function DashboardContent({ data, semester }) {
               </div>
             </section>
           )}
-          <details className="rounded-xl border border-border bg-card p-5">
-            <summary className="cursor-pointer py-2 text-sm font-semibold text-primary">
-              Rincian nilai dan kehadiran
-            </summary>
-            <div className="mt-4 space-y-5">
-              <ServerTable
-                rows={data.subjects}
-                columns={[
-                  { key: "subject", label: "Mata pelajaran" },
-                  { key: "score", label: "Nilai", render: numberLabel },
-                ]}
-              />
-              <ServerTable
-                rows={data.attendance}
-                columns={[
-                  { key: "month", label: "Bulan" },
-                  { key: "total_days", label: "Hari efektif" },
-                  { key: "hadir", label: "Hadir" },
-                  { key: "izin", label: "Izin" },
-                  { key: "sakit", label: "Sakit" },
-                  { key: "alpa", label: "Alpa" },
-                ]}
-              />
-            </div>
-          </details>
         </>
       )}
     </div>
@@ -285,10 +259,23 @@ export default function LiveParentDashboard() {
       : null,
   );
   return (
-    <ApiState {...result} retry={result.reload}>
-      {result.data && (
-        <DashboardContent data={result.data} semester={filters.semester} />
+    <>
+      {user.uses_initial_password && (
+        <aside className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+          <p className="text-sm">
+            Anda masih menggunakan kata sandi awal. Ganti kata sandi untuk
+            melindungi akun Anda.
+          </p>
+          <Link className="btn-secondary" to="/account">
+            Ganti kata sandi
+          </Link>
+        </aside>
       )}
-    </ApiState>
+      <ApiState {...result} retry={result.reload}>
+        {result.data && (
+          <DashboardContent data={result.data} semester={filters.semester} />
+        )}
+      </ApiState>
+    </>
   );
 }

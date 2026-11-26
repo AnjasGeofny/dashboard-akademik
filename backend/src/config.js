@@ -10,9 +10,6 @@ export function getConfig(env = process.env) {
   const production = env.NODE_ENV === "production";
   const origin = new URL(env.APP_ORIGIN || "http://localhost:5173").origin;
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL wajib diisi.");
-  const key = Buffer.from(env.MFA_ENCRYPTION_KEY || "", "base64");
-  if (key.length !== 32)
-    throw new Error("MFA_ENCRYPTION_KEY harus berupa 32 byte base64.");
   if (production && !origin.startsWith("https://"))
     throw new Error("HTTPS wajib pada produksi.");
   if (production && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY))
@@ -20,7 +17,6 @@ export function getConfig(env = process.env) {
   return {
     production,
     origin,
-    key,
     port: Number(env.PORT || 3000),
     databaseUrl: env.DATABASE_URL,
     trustProxy: env.TRUST_PROXY === "1" ? 1 : false,

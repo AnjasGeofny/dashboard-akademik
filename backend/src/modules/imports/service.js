@@ -1,3 +1,4 @@
+import { checkStudentUsername } from "../auth/student-account.js";
 import { models } from "../academic/models.js";
 import { templates } from "./templates.js";
 import { fail } from "../../errors.js";
@@ -83,15 +84,6 @@ export async function resolveRow(db, kind, row) {
     throw new Error("Siswa tidak terdaftar di kelas/semester ini.");
   if (kind === "grades") {
     if (
-      !(
-        await db.query(
-          "SELECT 1 FROM class_subjects WHERE class_id=$1 AND semester_id=$2 AND subject_id=$3",
-          [klass.id, period.id, subject.id],
-        )
-      ).rowCount
-    )
-      throw new Error("Mapel tidak diajarkan pada kelas ini.");
-    if (
       !/^(?:\d{1,3})(?:\.\d{1,2})?$/.test(row.nilai) ||
       Number(row.nilai) > 100
     )
@@ -162,6 +154,8 @@ export async function validateRows(db, kind, rows) {
       if (seen.has(key)) throw new Error("Kunci data duplikat dalam file.");
       seen.add(key);
       const before = await existingRow(db, kind, data);
+      if (kind === "students" && !before && data.status === "active")
+        await checkStudentUsername(db, data.nis);
       if (kind === "students" && before) {
         data.status = before.status;
         data.graduation_year = before.graduation_year;

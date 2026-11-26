@@ -11,6 +11,8 @@ const pageTitles = {
   '/data-management': 'Impor Data',
   '/documents': 'Dokumen',
   '/achievements': 'Prestasi Siswa',
+  '/administration/accounts': 'Kelola Akun',
+  '/administration/master': 'Data Master',
   '/account': 'Keamanan akun',
 };
 

@@ -23,12 +23,9 @@ try {
     ["00123", "student", student],
   ])
     await db.query(
-      "INSERT INTO users(username,name,password_hash,role,student_id,must_change_password) VALUES($1,$1,$2,$3,$4,false) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash,mfa_enabled=false,mfa_secret=NULL,mfa_last_step=-1,must_change_password=false,auth_version=users.auth_version+1",
+      "INSERT INTO users(username,name,password_hash,role,student_id,must_change_password) VALUES($1,$1,$2,$3,$4,false) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash,must_change_password=false,auth_version=users.auth_version+1",
       [username, hash, role, sid],
     );
-  await db.query(
-    "DELETE FROM recovery_codes WHERE user_id IN (SELECT id FROM users WHERE username='admin_uji')",
-  );
   await db.query(
     "DELETE FROM extracurricular_memberships WHERE student_id=$1",
     [student],

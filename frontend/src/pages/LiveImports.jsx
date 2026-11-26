@@ -1,3 +1,5 @@
+import BulkDocuments from "./BulkDocuments";
+import PeriodPicker from "../components/PeriodPicker";
 import { useRef, useState } from "react";
 import {
   Upload,
@@ -14,13 +16,8 @@ import {
   Table2,
   Info,
   Clock,
-  Users,
   GraduationCap,
-  CalendarCheck,
   BookOpen,
-  School,
-  Settings,
-  ShieldCheck,
 } from "lucide-react";
 import useApi from "../hooks/useApi";
 import { useFilters } from "../context/FilterContext";
@@ -28,56 +25,50 @@ import { api } from "../services/api";
 import ApiState from "../components/ApiState";
 import ServerTable from "../components/ServerTable";
 import RecordPagination from "../components/RecordPagination";
-import Administration from "./Administration";
-import Accounts from "./Accounts";
 import { getImportRowCount } from "../utils/importSummary";
 
-const templates = [
+const documentChoices = [
   {
-    id: "grades",
-    label: "Data Nilai",
-    description:
-      "Impor nilai rapor final siswa per mata pelajaran dan semester.",
+    id: "tka",
+    label: "Hasil TKA",
+    description: "Unggah PDF hasil TKA berdasarkan NIS siswa.",
+    icon: FileUp,
+    tone: "bg-primary-50 text-primary",
+  },
+  {
+    id: "diploma",
+    label: "E-Ijazah",
+    description: "Unggah PDF ijazah berdasarkan NIS siswa.",
     icon: GraduationCap,
     tone: "bg-primary-50 text-primary",
   },
+];
+const templates = [
   {
-    id: "attendance",
-    label: "Data Kehadiran",
-    description: "Impor rekapitulasi kehadiran siswa per bulan.",
-    icon: CalendarCheck,
-    tone: "bg-success-light text-success",
-  },
-  {
-    id: "students",
-    label: "Data Siswa",
-    description: "Tambah atau perbarui identitas siswa berdasarkan NIS.",
-    icon: Users,
-    tone: "bg-gold-100 text-amber-800",
-  },
-  {
-    id: "enrollments",
-    label: "Penempatan Kelas",
-    description: "Tempatkan siswa di kelas pada semester yang dipilih.",
-    icon: School,
-    tone: "bg-primary-50 text-primary",
-  },
-  {
-    id: "subjects",
-    label: "Mata Pelajaran",
-    description: "Kelola kode, nama, dan kategori mata pelajaran.",
+    id: "academic",
+    label: "Akademik per Semester",
+    description:
+      "Siswa dan kelas, nilai rapor, serta rekap kehadiran dalam satu Excel.",
     icon: BookOpen,
     tone: "bg-primary-50 text-primary",
   },
   {
-    id: "class-subjects",
-    label: "Mapel Kelas",
-    description: "Tentukan mata pelajaran yang tersedia di setiap kelas.",
-    icon: Table2,
+    id: "alumni",
+    label: "Alumni",
+    description: "Catat kelulusan siswa dan tambahkan alumni arsip.",
+    icon: GraduationCap,
     tone: "bg-primary-50 text-primary",
   },
 ];
-const names = Object.fromEntries(templates.map((t) => [t.id, t.label]));
+const names = {
+  ...Object.fromEntries(templates.map((t) => [t.id, t.label])),
+  grades: "Data Nilai",
+  attendance: "Data Kehadiran",
+  students: "Data Siswa",
+  enrollments: "Penempatan Kelas",
+  subjects: "Mata Pelajaran",
+  "class-subjects": "Mapel Kelas",
+};
 const statusLabels = {
   processing: "Diproses",
   ready: "Siap disimpan",
@@ -96,21 +87,33 @@ const steps = [
   "Selesai",
 ];
 function TemplateDownloads({ kind }) {
+  const { filters, semesters } = useFilters();
+  if (
+    kind === "academic" &&
+    !semesters.some((s) => s.id === filters.semester && !s.locked)
+  )
+    return (
+      <p role="status" className="text-sm text-text-secondary">
+        Pilih semester terbuka untuk mengunduh template akademik.
+      </p>
+    );
   return (
     <div className="flex flex-wrap gap-3">
       {[
         ["csv", "CSV"],
         ["xlsx", "Excel"],
-      ].map(([format, label]) => (
-        <a
-          key={format}
-          className="btn-secondary gap-2 text-xs"
-          href={`/api/v1/imports/templates/${kind}?format=${format}`}
-        >
-          <Download size={14} />
-          Unduh template {label}
-        </a>
-      ))}
+      ]
+        .filter(([format]) => kind !== "academic" || format === "xlsx")
+        .map(([format, label]) => (
+          <a
+            key={format}
+            className="btn-secondary gap-2 text-xs"
+            href={`/api/v1/imports/templates/${kind}?format=${format}&semester_id=${filters.semester || ""}`}
+          >
+            <Download size={14} />
+            Unduh template {label}
+          </a>
+        ))}
     </div>
   );
 }
@@ -125,18 +128,20 @@ function ImportPanel() {
     [historyPage, setHistoryPage] = useState(1),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [accountFile, setAccountFile] = useState(null),
     [commitKey, setCommitKey] = useState("");
   const input = useRef(null),
     pending = useRef(false);
   const definitions = useApi("/imports/templates"),
     result = useApi(batch ? `/imports/${batch}?page=${page}&limit=10` : null),
     history = useApi(`/imports?page=${historyPage}&limit=10`);
-  const columns =
-    definitions.data?.data.find((t) => t.id === kind)?.columns || [];
+  const definition = definitions.data?.data.find((t) => t.id === kind);
+  const columns = definition?.columns || result.data?.columns || [];
   const selected = templates.find((t) => t.id === kind),
     stage = result.data?.batch;
   const currentStep = step === 2 && stage?.status === "committed" ? 3 : step;
   function reset() {
+    setAccountFile(null);
     setStep(0);
     setKind(null);
     setFile(null);
@@ -148,6 +153,11 @@ function ImportPanel() {
   function chooseFile(next) {
     if (pending.current || !next) return;
     setError("");
+    if (kind === "academic" && !/\.xlsx$/i.test(next.name)) {
+      setFile(null);
+      setError("Gunakan template akademik XLSX.");
+      return;
+    }
     if (!/\.(csv|xlsx)$/i.test(next.name)) {
       setFile(null);
       setError("Gunakan berkas CSV atau XLSX.");
@@ -188,10 +198,11 @@ function ImportPanel() {
     setBusy(true);
     setError("");
     try {
-      await api(`/imports/${batch}/commit`, {
+      const saved = await api(`/imports/${batch}/commit`, {
         method: "POST",
         headers: { "Idempotency-Key": commitKey },
       });
+      setAccountFile(saved.accounts_xlsx || null);
       setStep(3);
       result.reload();
       history.reload();
@@ -204,6 +215,8 @@ function ImportPanel() {
       setBusy(false);
     }
   }
+  if (documentChoices.some((choice) => choice.id === kind))
+    return <BulkDocuments type={kind} onBack={reset} />;
   return (
     <section className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5">
@@ -244,45 +257,47 @@ function ImportPanel() {
               Pilih Jenis Data yang Akan Diimpor
             </h2>
             <p className="mt-1 text-xs text-text-secondary">
-              Pilih jenis data, lalu unduh template CSV atau Excel untuk mengisi
-              datanya.
+              Pilih data akademik atau alumni untuk mengunduh template, atau
+              pilih jenis dokumen untuk mengunggah PDF.
             </p>
           </div>
           <div
             aria-label="Jenis data yang diimpor"
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {templates.map((t) => (
-              <button
-                type="button"
-                key={t.id}
-                aria-pressed={kind === t.id}
-                onClick={() => {
-                  setKind(t.id);
-                  setError("");
-                }}
-                className={`relative rounded-xl border-2 p-5 text-left transition-colors ${kind === t.id ? "border-primary bg-primary-50 shadow-md shadow-primary/10" : "border-border-light bg-card hover:border-primary/30"}`}
-              >
-                {kind === t.id && (
-                  <CheckCircle2
-                    size={20}
-                    className="absolute right-3 top-3 text-primary"
-                  />
-                )}
-                <span
-                  className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${t.tone}`}
+            {templates.concat(documentChoices)
+              .map((t) => (
+                <button
+                  type="button"
+                  key={t.id}
+                  aria-pressed={kind === t.id}
+                  onClick={() => {
+                    setKind(t.id);
+                    setError("");
+                  }}
+                  className={`relative rounded-xl border-2 p-5 text-left transition-colors ${kind === t.id ? "border-primary bg-primary-50 shadow-md shadow-primary/10" : "border-border-light bg-card hover:border-primary/30"}`}
                 >
-                  <t.icon size={22} />
-                </span>
-                <span className="block text-sm font-semibold">{t.label}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-text-secondary">
-                  {t.description}
-                </span>
-              </button>
-            ))}
+                  {kind === t.id && (
+                    <CheckCircle2
+                      size={20}
+                      className="absolute right-3 top-3 text-primary"
+                    />
+                  )}
+                  <span
+                    className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${t.tone}`}
+                  >
+                    <t.icon size={22} />
+                  </span>
+                  <span className="block text-sm font-semibold">{t.label}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-text-secondary">
+                    {t.description}
+                  </span>
+                </button>
+              ))}
           </div>
           {kind && (
             <>
+              {kind === "academic" && <PeriodPicker compact />}
               <TemplateDownloads kind={kind} />
               <ApiState {...definitions} retry={definitions.reload}>
                 {definitions.data && (
@@ -297,20 +312,34 @@ function ImportPanel() {
                       role="region"
                       aria-label="Kolom template"
                     >
-                      <table className="data-table">
-                        <thead>
-                          <tr>
-                            {columns.map((c) => (
-                              <th key={c}>{c}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                      </table>
+                      {definition?.sheets ? (
+                        <dl className="space-y-2 p-4 text-sm">
+                          {Object.entries(definition.sheets).map(
+                            ([sheet, fields]) => (
+                              <div key={sheet}>
+                                <dt className="font-semibold">{sheet}</dt>
+                                <dd>{fields.join(", ")}</dd>
+                              </div>
+                            ),
+                          )}
+                        </dl>
+                      ) : (
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              {columns.map((c) => (
+                                <th key={c}>{c}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                        </table>
+                      )}
                     </div>
                     <p className="flex items-start gap-2 border-t border-border-light bg-primary-50/50 px-5 py-3 text-[11px] text-text-secondary">
                       <Info size={14} className="shrink-0" />
-                      Gunakan nama dan urutan kolom pada template. Excel memakai
-                      sheet Data; referensi kode tersedia pada sheet Referensi.
+                      {kind === "academic"
+                        ? "Isi sheet Siswa dan Kelas, Nilai Rapor, atau Kehadiran Semester. Periode tersimpan di Petunjuk."
+                        : "Gunakan nama dan urutan kolom pada sheet Data."}
                     </p>
                   </div>
                 )}
@@ -344,7 +373,7 @@ function ImportPanel() {
           <input
             ref={input}
             type="file"
-            accept=".csv,.xlsx"
+            accept={kind === "academic" ? ".xlsx" : ".csv,.xlsx"}
             className="hidden"
             disabled={busy}
             onChange={(e) => {
@@ -387,7 +416,8 @@ function ImportPanel() {
               atau klik untuk memilih file
             </span>
             <span className="mt-4 block text-[11px] text-text-secondary">
-              CSV atau XLSX · Maks. 5 MB dan 10.000 baris
+              {kind === "academic" ? "XLSX" : "CSV atau XLSX"} · Maks. 5 MB dan
+              10.000 baris
             </span>
           </button>
           {file && (
@@ -447,6 +477,43 @@ function ImportPanel() {
                   <p className="mt-1 text-xs text-text-secondary">
                     Dashboard akan membaca data terbaru.
                   </p>
+                  {stage.result?.accounts_created > 0 && (
+                    <div className="mt-4 space-y-2">
+                      <p>
+                        {stage.result.accounts_created} akun siswa baru aktif.
+                      </p>
+                      {accountFile && (
+                        <>
+                          <p className="text-sm text-text-secondary">
+                            Unduh sebelum meninggalkan halaman ini. Bagikan
+                            hanya data milik masing-masing siswa.
+                          </p>
+                          <button
+                            className="btn-secondary"
+                            onClick={() => {
+                              const bytes = Uint8Array.from(
+                                atob(accountFile),
+                                (c) => c.charCodeAt(0),
+                              );
+                              const url = URL.createObjectURL(
+                                new Blob([bytes], {
+                                  type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                }),
+                              );
+                              const link = document.createElement("a");
+                              link.href = url;
+                              link.download = "Akun_Siswa_Baru.xlsx";
+                              link.click();
+                              setAccountFile(null);
+                              setTimeout(() => URL.revokeObjectURL(url), 10000);
+                            }}
+                          >
+                            Unduh daftar akun baru
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                   <button
                     className="btn-primary mt-6 gap-2 text-xs"
                     onClick={reset}
@@ -462,17 +529,19 @@ function ImportPanel() {
                       <Eye size={16} className="text-primary" />
                       Pratinjau {names[stage.kind]}
                     </h2>
-                    <button
-                      className="btn-secondary gap-2 text-xs"
-                      disabled={busy}
-                      onClick={() => {
-                        setStep(1);
-                        setError("");
-                      }}
-                    >
-                      <ArrowLeft size={14} />
-                      Ganti berkas
-                    </button>
+                    {selected && (
+                      <button
+                        className="btn-secondary gap-2 text-xs"
+                        disabled={busy}
+                        onClick={() => {
+                          setStep(1);
+                          setError("");
+                        }}
+                      >
+                        <ArrowLeft size={14} />
+                        Ganti berkas
+                      </button>
+                    )}
                   </div>
                   <p
                     role="status"
@@ -507,7 +576,23 @@ function ImportPanel() {
                 <>
                   <div className="overflow-hidden rounded-xl border border-border bg-card">
                     <h3 className="border-b border-border-light px-5 py-4 text-xs font-semibold">
-                      Pratinjau data ({getImportRowCount(stage.result)} baris)
+                      Pratinjau data ({getImportRowCount(stage.result)} baris){" "}
+                      {stage.result?.period}
+                      {stage.result?.subjectCounts &&
+                        Object.keys(stage.result.subjectCounts).length > 0 && (
+                          <details className="mt-2">
+                            <summary>Jumlah mapel dalam file per NIS</summary>
+                            <ul className="max-h-48 overflow-auto">
+                              {Object.entries(stage.result.subjectCounts).map(
+                                ([nis, n]) => (
+                                  <li key={nis}>
+                                    {nis} · {n} mapel
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          </details>
+                        )}
                     </h3>
                     <div
                       className="overflow-x-auto"
@@ -529,7 +614,11 @@ function ImportPanel() {
                         <tbody>
                           {result.data.data.map((row) => (
                             <tr key={row.row_number}>
-                              <td>{row.row_number}</td>
+                              <td>
+                                {row.data.sheet
+                                  ? row.data.sheet + " · " + row.data.baris
+                                  : row.row_number}
+                              </td>
                               {columns.map((c) => (
                                 <td key={c}>
                                   {row.data[c] === null ||
@@ -633,6 +722,7 @@ function ImportPanel() {
                   busy
                     ? undefined
                     : (r) => {
+                        setAccountFile(null);
                         setBatch(r.id);
                         setKind(r.kind);
                         setFile(null);
@@ -651,50 +741,10 @@ function ImportPanel() {
   );
 }
 export default function LiveImports() {
-  const [tab, setTab] = useState("import");
   return (
     <div className="space-y-6">
-      <header className="border-b border-border pb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-primary">
-          {tab === "import"
-            ? "Impor data"
-            : tab === "master"
-              ? "Data master"
-              : "Akun dan keamanan"}
-        </h1>
-        <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          {tab === "import"
-            ? "Unggah file Excel atau CSV berisi nilai rapor, kehadiran, atau data siswa. Periksa pratinjau sebelum menyimpan seluruh data."
-            : tab === "master"
-              ? "Kelola tahun ajaran, semester, kelas, mata pelajaran, dan identitas siswa."
-              : "Kelola akses akun dan keamanan aplikasi."}
-        </p>
-      </header>
-      <nav
-        aria-label="Pengelolaan data"
-        className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl border border-border bg-card p-1"
-      >
-        {[
-          ["import", "Impor CSV/Excel", FileSpreadsheet],
-          ["master", "Data master", Settings],
-          ["accounts", "Akun dan keamanan", ShieldCheck],
-        ].map(([id, label, Icon]) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold ${tab === id ? "bg-primary text-white" : "text-text-secondary hover:bg-primary-50"}`}
-          >
-            <Icon size={16} />
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div hidden={tab !== "import"}>
-        <ImportPanel />
-      </div>
-      {tab === "master" && <Administration />}
-      {tab === "accounts" && <Accounts />}
+      <h1 className="text-2xl font-semibold text-primary">Impor Data</h1>
+      <ImportPanel />
     </div>
   );
 }

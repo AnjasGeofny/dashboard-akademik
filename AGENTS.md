@@ -5,7 +5,7 @@
 Proyek sekarang menggunakan npm workspaces `frontend/` dan `backend/`. UI aktif mengakses Express `/api/v1`, PostgreSQL schema `app`, dan Supabase Storage privat. Asumsi frontend-only, akun demo, dan impor state lokal pada bagian historis di bawah tidak berlaku untuk aplikasi aktif.
 
 - Source frontend berada di `frontend/src/`. App memakai halaman `LiveOverview`, `LiveStudent`, `LiveRecords`, `LiveImports`, dan `Accounts`; halaman/data prototipe lama belum dihapus, tetapi tidak menjadi fallback produksi.
-- Auth berasal dari server: cookie sesi, CSRF, MFA wajib pengelola, dan kepemilikan siswa. Jangan memasukkan password/API key ke frontend atau menghidupkan login demo.
+- Auth berasal dari server: cookie sesi, CSRF, konfirmasi kata sandi pengelola untuk perubahan akun, dan kepemilikan siswa. Jangan memasukkan password/API key ke frontend atau menghidupkan login demo.
 - Agregasi aktif berada di view `backend/migrations/002_analytics.sql` dan modul `backend/src/modules/analytics/`. `frontend/src/utils/metrics.js` hanya membentuk data presentasi. Setiap mutasi data memperbarui `data_revision` dan audit dalam transaksi.
 - Migrasi berurutan di `backend/migrations/`. Jangan mengedit migrasi yang sudah diterapkan; tambahkan file baru. Kredensial migrasi tidak dipasang di runtime web produksi.
 - `npm run dev`: backend; `npm run dev:frontend`: Vite; `npm run build`: frontend; `npm run lint`: dua workspace; `npm test`: suite Node. Isi `TEST_DATABASE_URL` agar integrasi PostgreSQL tidak dilewati.

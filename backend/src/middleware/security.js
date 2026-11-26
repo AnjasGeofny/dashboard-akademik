@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { digest, token, same } from "../modules/auth/crypto.js";
 import { fail } from "../errors.js";
 import { audit } from "../db/pool.js";
+export const reauthWindowMs = 5 * 60 * 1000;
 export const cookieName = (config) =>
   config.production ? "__Host-simonaka_session" : "simonaka_session";
 export function cookieOptions(config) {
@@ -18,15 +19,14 @@ export async function issueSession(
   res,
   user = null,
   stage = "anonymous",
-  reauthenticated = false,
 ) {
   const raw = token(),
     csrf = token();
   const {
     rows: [session],
   } = await db.query(
-    `INSERT INTO sessions(token_hash,user_id,csrf_token,stage,auth_version,expires_at,reauthenticated_at)
-    VALUES($1,$2,$3,$4,$5,now()+($6::int * interval '1 minute'),CASE WHEN $7 THEN now() END) RETURNING *`,
+    `INSERT INTO sessions(token_hash,user_id,csrf_token,stage,auth_version,expires_at)
+    VALUES($1,$2,$3,$4,$5,now()+($6::int * interval '1 minute')) RETURNING *`,
     [
       digest(raw),
       user?.id || null,
@@ -34,7 +34,6 @@ export async function issueSession(
       stage,
       user?.auth_version || null,
       ["anonymous", "full"].includes(stage) ? 480 : 5,
-      reauthenticated,
     ],
   );
   res.cookie(cookieName(config), raw, cookieOptions(config));
@@ -67,7 +66,7 @@ export function sessionMiddleware(db, config) {
       const {
         rows: [s],
       } = await db.query(
-        `SELECT s.*,row_to_json(u) AS account FROM sessions s LEFT JOIN users u ON u.id=s.user_id
+        `SELECT s.*,row_to_json(u) AS account,st.name AS student_name FROM sessions s LEFT JOIN users u ON u.id=s.user_id LEFT JOIN students st ON st.id=u.student_id
         WHERE token_hash=$1 AND s.expires_at>now() AND s.last_seen_at>now()-interval '30 minutes'`,
         [digest(raw)],
       );
@@ -78,6 +77,7 @@ export function sessionMiddleware(db, config) {
       ) {
         req.session = s;
         req.user = s.account;
+        if(req.user && s.student_name)req.user.name=s.student_name;
         await db.query(
           "UPDATE sessions SET last_seen_at=now() WHERE token_hash=$1",
           [s.token_hash],
@@ -98,8 +98,7 @@ export function requireAuth(req, _res, next) {
   if (
     !req.user ||
     req.session.stage !== "full" ||
-    req.user.must_change_password ||
-    (req.user.role === "management" && !req.user.mfa_enabled)
+    req.user.must_change_password
   )
     fail(401, "AUTH_REQUIRED", "Silakan masuk dan selesaikan verifikasi akun.");
   next();
@@ -116,12 +115,12 @@ export function ownStudent(req, studentId) {
 export function recentAuth(req, _res, next) {
   if (
     !req.session.reauthenticated_at ||
-    Date.now() - new Date(req.session.reauthenticated_at).getTime() > 300000
+    Date.now() - new Date(req.session.reauthenticated_at).getTime() >= reauthWindowMs
   )
     fail(
       403,
       "REAUTH_REQUIRED",
-      "Verifikasi ulang kata sandi dan kode authenticator diperlukan.",
+      "Masukkan kembali kata sandi untuk mengelola akun.",
     );
   next();
 }

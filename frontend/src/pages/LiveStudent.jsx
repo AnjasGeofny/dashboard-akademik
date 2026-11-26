@@ -9,9 +9,7 @@ import KPICard from "../components/cards/KPICard";
 import StudentAvatar from "../components/cards/StudentAvatar";
 import StudentAttendanceCard from "../components/cards/StudentAttendanceCard";
 import StudentSemesterFilter from "../components/filters/StudentSemesterFilter";
-import StudentSemesterHistory from "../components/tables/StudentSemesterHistory";
 import StatusBadge from "../components/tables/StatusBadge";
-import ServerTable from "../components/ServerTable";
 import ChartContainer from "../components/charts/ChartContainer";
 import LineChart from "../components/charts/LineChart";
 import BarChart from "../components/charts/BarChart";
@@ -25,7 +23,7 @@ function StudentContent({ data, semester }) {
   const period = history.find((row) => row.semesterId === semester);
   const status = summary?.status;
   const hasData =
-    summary && (summary.subjects_recorded > 0 || summary.months_recorded > 0);
+    summary && (summary.subjects_recorded > 0 || summary.total_days > 0);
   const series = subject
     ? data.subject_series
         .filter((row) => row.code === subject)
@@ -95,9 +93,8 @@ function StudentContent({ data, semester }) {
             />
           </div>
           <p className="text-xs text-text-secondary">
-            Nilai tercatat {summary.subjects_recorded} dari{" "}
-            {summary.subjects_expected} mapel · Kehadiran tersedia untuk{" "}
-            {summary.months_recorded} bulan.
+            Nilai tercatat untuk {summary.subjects_recorded} mapel. Jumlah hari
+            tercatat semester ini {summary.total_days}.
           </p>
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartContainer
@@ -157,35 +154,8 @@ function StudentContent({ data, semester }) {
               }
             />
           </ChartContainer>
-          <details className="rounded-xl border border-border bg-card p-5">
-            <summary className="cursor-pointer py-2 text-sm font-semibold text-primary">
-              Rincian nilai dan kehadiran
-            </summary>
-            <div className="mt-4 space-y-5">
-              <ServerTable
-                rows={data.subjects}
-                columns={[
-                  { key: "code", label: "Kode" },
-                  { key: "subject", label: "Mata pelajaran" },
-                  { key: "score", label: "Nilai", render: numberLabel },
-                ]}
-              />
-              <ServerTable
-                rows={data.attendance}
-                columns={[
-                  { key: "month", label: "Bulan" },
-                  { key: "total_days", label: "Hari efektif" },
-                  { key: "hadir", label: "Hadir" },
-                  { key: "izin", label: "Izin" },
-                  { key: "sakit", label: "Sakit" },
-                  { key: "alpa", label: "Alpa" },
-                ]}
-              />
-            </div>
-          </details>
         </>
       )}
-      <StudentSemesterHistory history={history} semesterId={semester} />
     </>
   );
 }

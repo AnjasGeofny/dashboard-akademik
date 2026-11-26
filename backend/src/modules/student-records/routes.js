@@ -1,3 +1,4 @@
+import { bulkDocuments } from "./bulk-documents.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -50,6 +51,7 @@ export const recordSchemas = {
 export function recordRoutes(db, config) {
   const r = Router();
   r.use(documentRoster(db));
+  r.use(bulkDocuments(db, config));
   r.get("/achievements/summary", async (req, res) => {
     const student =
       req.user.role === "student"
@@ -138,6 +140,7 @@ export function recordRoutes(db, config) {
               )
                 fail(400, "FILE_OWNER", "Sertifikat tidak cocok dengan siswa.");
             }
+            if (route === "document-links" && rowId) data.file_id = null;
             return saveRow(c, table, data, rowId);
           });
           res.status(rowId ? 200 : 201).json({ data: row });
@@ -154,7 +157,7 @@ export function recordRoutes(db, config) {
         if (!old) fail(404, "NOT_FOUND", "Catatan tidak ditemukan.");
         if (old.file_id)
           await c.query(
-            "UPDATE files SET deleted_at=now() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM achievements WHERE file_id=$1)",
+            "UPDATE files SET deleted_at=now() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM achievements WHERE file_id=$1) AND NOT EXISTS(SELECT 1 FROM document_links WHERE file_id=$1)",
             [old.file_id],
           );
         return null;
@@ -232,8 +235,12 @@ export function recordRoutes(db, config) {
     ownStudent(req, file.student_id);
     if (
       req.user.role !== "management" &&
-      !(await db.query("SELECT 1 FROM achievements WHERE file_id=$1", [fileId]))
-        .rowCount
+      !(
+        await db.query(
+          "SELECT 1 FROM achievements WHERE file_id=$1 UNION ALL SELECT 1 FROM document_links WHERE file_id=$1",
+          [fileId],
+        )
+      ).rowCount
     )
       fail(404, "NOT_FOUND", "Berkas belum diterbitkan.");
     const result = await storage(
@@ -255,7 +262,10 @@ export function recordRoutes(db, config) {
     if (new URL(url).origin !== new URL(config.supabaseUrl).origin)
       fail(502, "STORAGE_ERROR", "URL penyimpanan tidak sesuai.");
     await audit(db, req.user.id, "file_access", "files", file.id, null, true);
-    res.json({ url, mime: file.mime, expires_in: 300 });
+    const destination = new URL(url);
+    if (req.query.download === "true")
+      destination.searchParams.set("download", file.name);
+    res.json({ url: destination.href, mime: file.mime, expires_in: 300 });
   });
   r.get("/document-links/:id/open", async (req, res) => {
     const rowId = id.parse(req.params.id),
@@ -264,6 +274,14 @@ export function recordRoutes(db, config) {
       } = await db.query("SELECT * FROM document_links WHERE id=$1", [rowId]);
     if (!doc) fail(404, "NOT_FOUND", "Dokumen tidak ditemukan.");
     ownStudent(req, doc.student_id);
+    if (doc.file_id)
+      return res.redirect(
+        307,
+        "../../files/" +
+          doc.file_id +
+          "/url" +
+          (req.query.download === "true" ? "?download=true" : ""),
+      );
     await audit(
       db,
       req.user.id,

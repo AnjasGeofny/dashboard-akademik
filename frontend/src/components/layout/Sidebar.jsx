@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Trophy,
   Database,
+  Settings,
   ChevronLeft,
   Menu,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ const menuByRole = {
     { path: '/achievements', label: 'Prestasi Siswa', icon: Trophy },
     { path: '/documents', label: 'Dokumen', icon: FolderOpen },
     { path: '/data-management', label: 'Impor Data', icon: Database },
+    { path: '/administration', label: 'Administrasi', icon: Settings },
   ],
   teacher: [
     { path: '/', label: 'Ringkasan', icon: LayoutDashboard },

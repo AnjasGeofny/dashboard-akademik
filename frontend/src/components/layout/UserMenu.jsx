@@ -47,7 +47,7 @@ export default function UserMenu() {
       <ChevronDown size={15} aria-hidden="true" className={`shrink-0 text-text-secondary transition-transform ${open ? 'rotate-180' : ''}`}/>
     </button>
     {open && <nav id={id} aria-label="Menu akun" className="absolute right-0 top-full mt-2 w-52 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-lg">
-      <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-xs font-medium text-text-primary hover:bg-primary-50"><UserRound size={16} aria-hidden="true"/>Akun</Link>
+      <Link to="/account" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-xs font-medium text-text-primary hover:bg-primary-50"><UserRound size={16} aria-hidden="true"/>Keamanan Akun</Link>
       <button type="button" disabled={busy} onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-xs font-medium text-danger hover:bg-danger-light disabled:opacity-50"><LogOut size={16} aria-hidden="true"/>{busy ? 'Sedang keluar…' : 'Keluar'}</button>
     </nav>}
   </div>;

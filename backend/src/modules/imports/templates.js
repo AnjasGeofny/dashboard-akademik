@@ -1,4 +1,23 @@
+export const academicSheets = {
+  "Siswa dan Kelas": [
+    "nis",
+    "nama_lengkap",
+    "nisn",
+    "jenis_kelamin",
+    "nama_orang_tua",
+    "kode_kelas",
+  ],
+  "Nilai Rapor": ["nis", "kode_mapel", "nilai"],
+  "Kehadiran Semester": ["nis", "hadir", "sakit", "alpa", "izin"],
+};
+export const downloadableKinds = ["academic", "alumni"];
 export const templates = {
+  academic: { columns: [...new Set(Object.values(academicSheets).flat())] },
+  alumni: {
+    table: "students",
+    keys: ["nis"],
+    columns: ["nis", "tahun_lulus", "nama_lengkap", "jenis_kelamin", "nisn"],
+  },
   students: {
     table: "students",
     columns: ["nis", "nama_lengkap", "nisn", "jenis_kelamin", "nama_orang_tua"],

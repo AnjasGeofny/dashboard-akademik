@@ -14,7 +14,7 @@ Keputusan versi pertama:
 - Nilai rapor final per siswa, mata pelajaran, dan semester.
 - Tiga role: `management`, `teacher`, dan `student`. Orang tua memakai akun siswa.
 - Pengelola mengubah data; guru melihat data; siswa hanya melihat datanya sendiri.
-- Login siswa menggunakan NIS dan kata sandi. Pengelola wajib verifikasi dua langkah melalui authenticator.
+- Login siswa menggunakan NIS dan kata sandi. Pengelola masuk dengan username dan kata sandi.
 - Data massal dimasukkan melalui template CSV/Excel sistem.
 - Nilai harian, presensi QR, akun orang tua terpisah, dan banyak sekolah berada di luar versi pertama.
 
@@ -76,7 +76,7 @@ Lingkungan lokal telah menggunakan PostgreSQL dan data sintetis. Penyediaan laya
 | Nilai | `report_grades` |
 | Kehadiran | `attendance_monthly` |
 | Pendukung | `achievements`, `extracurriculars`, `extracurricular_memberships`, `document_links`, `files` |
-| Operasional | `import_batches`, `import_rows`, `audit_logs`, `sessions`, `recovery_codes`, `data_revision` |
+| Operasional | `import_batches`, `import_rows`, `audit_logs`, `sessions`, `data_revision` |
 
 Identitas internal menggunakan UUID; nama kolom menggunakan `snake_case`; NIS, NISN, dan kode memakai teks agar nol di depan tidak hilang.
 
@@ -159,15 +159,12 @@ D3 mengatur tampilan dan interaksi. Data kosong tetap `null`; `.defined(...)` me
 | --- | --- |
 | Kata sandi | Argon2id, minimum 15 dan maksimum 128 karakter; parameter awal 19 MiB, dua iterasi, parallelism satu |
 | Akun baru | Tidak ada registrasi publik; password sementara acak, maksimal 24 jam, wajib diganti |
-| MFA pengelola | TOTP sebelum memperoleh sesi penuh; challenge lima menit dan maksimal lima percobaan; replay ditolak |
-| Secret MFA | Enkripsi backend, kunci melalui environment |
-| Recovery | Sepuluh kode sekali pakai, ditampilkan sekali dan disimpan sebagai hash |
 | Cookie produksi | `__Host-simonaka_session`, HttpOnly, Secure, SameSite=Lax, Path=/, tanpa Domain |
 | Sesi | PostgreSQL; idle 30 menit, umur maksimum delapan jam; bukan token di localStorage |
-| Pencabutan | Logout, perubahan/reset password, penonaktifan, perubahan role, dan reset MFA mencabut sesi |
+| Pencabutan | Logout, perubahan/reset password, penonaktifan, dan perubahan role mencabut sesi |
 | Reset akun | Pengelola perlu autentikasi ulang yang masih berlaku lima menit |
 
-Reset password tidak otomatis menghapus MFA. Kehilangan seluruh faktor pemulihan ditangani operator melalui verifikasi sekolah dan perintah administratif yang diaudit, bukan bypass publik.
+Operator memulihkan akun pengelola melalui verifikasi identitas sekolah dan perintah administratif yang diaudit.
 
 Endpoint memeriksa sesi, role, dan kepemilikan objek. Siswa dibatasi oleh `student_id` sesi; UUID dari request bukan bukti kepemilikan. Guru tidak dapat memutasi data melalui API. Validasi hanya menerima field yang diizinkan.
 
@@ -199,7 +196,7 @@ Tautan Drive hanya menerima bentuk HTTPS yang didukung validator. Backend tidak 
 
 Counter disimpan server; respons pembatasan menggunakan HTTP 429 dan `Retry-After`. `trust proxy` harus sesuai hosting. Pagination maksimal 100 baris dan JSON umum maksimal 256 KB. Batas perlu dikalibrasi pada jaringan sekolah.
 
-Audit mencakup autentikasi, MFA/pemulihan, perubahan akun/data, impor, semester terkunci, dan akses dokumen. Password, OTP, cookie, secret, signed URL, serta isi spreadsheet lengkap tidak dicatat. Hak runtime atas audit dibatasi insert/select. Retensi awal log keamanan 90 hari dan audit perubahan dua tahun; arsip akademik mengikuti kebijakan sekolah.
+Audit mencakup autentikasi, pemulihan akun, perubahan akun/data, impor, semester terkunci, dan akses dokumen. Password, OTP, cookie, secret, signed URL, serta isi spreadsheet lengkap tidak dicatat. Hak runtime atas audit dibatasi insert/select. Retensi awal log keamanan 90 hari dan audit perubahan dua tahun; arsip akademik mengikuti kebijakan sekolah.
 
 Backup database dan objek sertifikat dilakukan terpisah, karena dump database tidak memuat isi Storage. Target awal RPO 24 jam dan RTO delapan jam harus dibuktikan melalui latihan restore. Skrip backup/restore tersedia; keberadaannya tidak berarti penjadwalan cloud dan latihan storage produksi telah selesai.
 
@@ -210,7 +207,7 @@ Prosedur insiden: nonaktifkan akun, cabut sesi, hentikan impor bila perlu, perta
 | Tahap | Status saat dokumentasi |
 | --- | --- |
 | Fondasi | Folder/workspaces terpisah, migrasi, kontrak API dan model ancaman tersedia |
-| Identitas | Login, sesi PostgreSQL, MFA, recovery dan middleware akses diterapkan |
+| Identitas | Login, sesi PostgreSQL, konfirmasi kata sandi dan middleware akses diterapkan |
 | Data | Master akademik, impor transaksional, validasi dan audit diterapkan |
 | Dashboard | API analitik dan chart D3 terhubung; status/null dan pembatalan request ditangani |
 | Pendukung | Prestasi, ekstrakurikuler, dokumen Drive dan integrasi storage privat tersedia |
@@ -223,7 +220,7 @@ Penyempurnaan UI setelah integrasi:
 - Impor memakai empat langkah; Dokumen memakai kartu E-Ijazah/TKA dan pemilih kelas/angkatan alumni.
 - Pesan berhasil mengganti password memakai warna hijau.
 - Menu Akun/Keluar berada dalam dropdown nama/role di navbar; profil bawah sidebar dihapus.
-- Data dummy 50 siswa tersedia untuk pengembangan lokal. Kredensial lokal tidak dicantumkan dalam dokumentasi ini.
+- Data dummy 400 siswa tersedia untuk pengembangan lokal. Kredensial lokal tidak dicantumkan dalam dokumentasi ini.
 
 ## 10. Pengujian dan syarat rilis
 
@@ -232,8 +229,8 @@ Pemeriksaan lokal terbaru dalam sesi pengerjaan: **18 tes backend lulus**, build
 Sebelum rilis, pastikan:
 
 - Siswa A tidak dapat mengakses profil, nilai, prestasi, dokumen, atau file siswa B.
-- Guru tidak dapat mengubah data; pengelola tanpa MFA tidak dapat membuka API akademik.
-- OTP replay/kedaluwarsa dan recovery yang sudah dipakai ditolak; pencabutan sesi bekerja.
+- Guru tidak dapat mengubah data; pengelola perlu sesi penuh untuk membuka API akademik.
+- Verifikasi yang kedaluwarsa mengunci tindakan akun sampai pengelola kembali mengonfirmasi kata sandi.
 - CSRF, XSS D3, SQL injection, field tambahan, formula spreadsheet, dan berkas palsu ditangani.
 - Impor error tidak tersimpan sebagian; commit bersamaan/retry dan konflik revision aman.
 - Agregasi cocok dengan hitungan manual; nol/null dan riwayat kelas tetap benar.
@@ -242,7 +239,7 @@ Sebelum rilis, pastikan:
 - Restore database dan sertifikat berhasil di lingkungan terpisah, termasuk pengukuran RPO/RTO.
 - Domain, billing, secret, monitoring, backup terjadwal dan akses pemulihan dimiliki/dikelola sekolah.
 
-Rilis diblokir jika terdapat akses lintas siswa, bypass role/MFA, XSS, SQL injection, unggahan yang dapat dieksekusi, secret terekspos, atau pemulihan yang belum terbukti.
+Rilis diblokir jika terdapat akses lintas siswa, pelanggaran hak akses, XSS, SQL injection, unggahan yang dapat dieksekusi, secret terekspos, atau pemulihan yang belum terbukti.
 
 ## 11. Dokumen dan perintah terkait
 

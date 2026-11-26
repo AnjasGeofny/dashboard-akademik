@@ -7,24 +7,26 @@
 3. Buat role login runtime `simonaka_app` tanpa superuser/bypass RLS/create role/create database. Gunakan SSL koneksi database produksi yang memverifikasi sertifikat. URL direct/session pooler dipakai operator/migrasi; jangan memakai transaction pooler untuk pg_dump dengan snapshot.
 4. Dari terminal operator atau job rilis terisolasi, isi `MIGRATION_DATABASE_URL`, jalankan `npm run migrate` dan `node backend/src/db/grant-runtime.js`. Role dapat diganti dengan `RUNTIME_DB_ROLE`. Setelah migrasi baru, jalankan grant lagi. Credential pemilik schema tidak dipasang pada web service.
 5. Buat pengelola awal melalui perintah `npm run admin -- create username "nomor tiket dan verifikasi sekolah"`. Sampaikan password sementara secara privat. Tidak ada password default berbasis NIS.
-6. Deploy image dari `Dockerfile` melalui blueprint Render. Isi `DATABASE_URL` runtime, `MFA_ENCRYPTION_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `STORAGE_BUCKET`, `APP_ORIGIN=https://subdomain.sekolah`, `NODE_ENV=production`. Jangan memasang `MIGRATION_DATABASE_URL` atau `BACKUP_ENCRYPTION_KEY` pada proses web.
+6. Deploy image dari `Dockerfile` melalui blueprint Render. Isi `DATABASE_URL` runtime, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `STORAGE_BUCKET`, `APP_ORIGIN=https://subdomain.sekolah`, `NODE_ENV=production`. Jangan memasang `MIGRATION_DATABASE_URL` atau `BACKUP_ENCRYPTION_KEY` pada proses web.
 7. `TRUST_PROXY=1` hanya benar bila tepat satu proxy terpercaya berdiri di depan Node. Jangan mengekspos port Node langsung ke internet dengan konfigurasi tersebut. HTTPS wajib pada edge. Kesehatan aplikasi diperiksa lewat `/api/health`.
 8. Uji CSP dengan `CSP_REPORT_ONLY=true` di staging; periksa console browser saat chart, Drive, dan storage dipakai. Setelah origin benar, gunakan `false` dan pastikan HSTS sesuai domain. Produksi tidak membuka CORS lintas origin.
 9. Jalankan seluruh kriteria rilis di [catatan verifikasi](backend-verification.md). Jangan menggunakan data nyata sebelum kontrol kritis dan restore terbukti.
 
 Deployment belum dijalankan dari workspace ini. Blueprint tidak membuat Supabase atau tagihan otomatis. Migrasi sengaja tidak berada dalam `preDeployCommand` web agar credential pemilik schema tidak bertahan pada runtime.
 
+Untuk peningkatan dari versi dengan Authenticator, hentikan proses web versi lama, jalankan `npm run migrate` dengan kredensial migrasi, lalu jalankan versi baru. Migrasi 010 membuang data pendaftaran dan kode pemulihan serta mengakhiri sesi yang sedang menunggu kode. Akun lama masuk dengan kata sandi yang sama. Hapus pengaturan `MFA_ENCRYPTION_KEY` dari konfigurasi runtime setelah peningkatan berhasil.
+
 ## Akun dan pemulihan
 
-Pengelola membuat akun guru/siswa setelah autentikasi ulang dengan password dan faktor kedua, berlaku lima menit. Reset password tidak menghapus MFA. Perubahan password, role, penonaktifan, dan reset MFA membatalkan sesi.
+Pengelola mengonfirmasi kata sandi sebelum membuat atau mengubah akun. Verifikasi berlaku lima menit. Saat waktunya habis, masukkan kata sandi kembali untuk melanjutkan formulir. Perubahan kata sandi, perubahan peran, dan penonaktifan akun mencabut sesi akun tersebut.
 
-Pengelola yang kehilangan authenticator memakai salah satu dari sepuluh kode pemulihan. Setelah masuk, verifikasi ulang untuk mengganti authenticator. Jika semua faktor hilang, operator melakukan verifikasi identitas sekolah, mencatat tiket, lalu menjalankan:
+Untuk memulihkan akun pengelola, operator memverifikasi identitas melalui sekolah, mencatat nomor tiket, lalu menjalankan perintah berikut.
 
 ```sh
 npm run admin -- recover username "nomor tiket, petugas, dan alasan verifikasi sekolah"
 ```
 
-Perintah tersebut mereset password sementara dan MFA karena ini pemulihan penuh yang diaudit; tidak tersedia dari endpoint publik. Jangan menaruh password, OTP, recovery code, atau secret ke tiket/log. Aktifkan kembali akun yang nonaktif hanya setelah pemeriksaan sekolah.
+Perintah operator menerbitkan kata sandi sementara dan mencabut sesi pengelola. Sistem mencatat pemulihan dalam audit. Simpan kata sandi di luar tiket dan log. Aktifkan kembali akun yang nonaktif hanya setelah pemeriksaan sekolah.
 
 ## Backup dan restore
 
@@ -46,7 +48,7 @@ node backend/scripts/backup.js restore backups/TIMESTAMP
 
 Skrip menolak tujuan yang sudah memiliki tabel schema `app`, memverifikasi enkripsi seluruh objek sebelum memulihkan database, memulihkan objek ke konfigurasi tujuan, dan menghapus sesi/rate counter lama. Jalankan migrasi yang belum diterapkan dan grant runtime menggunakan koneksi tujuan. Jangan membuka layanan jika restore salah satu objek gagal.
 
-Bandingkan jumlah siswa, nilai, kehadiran, prestasi, metadata file, jumlah objek, serta unduh sampel melalui akun siswa/guru yang diizinkan. Pulihkan juga kunci MFA sumber agar secret authenticator tetap dapat dibaca; rotasi kunci memerlukan proses re-enkripsi. Catat waktu dan hasil: target kehilangan data maksimum 24 jam, pemulihan delapan jam. Target baru sah setelah dibuktikan dengan ukuran data dan storage sekolah.
+Bandingkan jumlah siswa, nilai, kehadiran, prestasi, metadata file, jumlah objek, serta unduh sampel melalui akun siswa/guru yang diizinkan. Catat waktu dan hasil: target kehilangan data maksimum 24 jam, pemulihan delapan jam. Target baru sah setelah dibuktikan dengan ukuran data dan storage sekolah.
 
 ## Retensi dan insiden
 
@@ -62,4 +64,4 @@ CI menjalankan lint, tes PostgreSQL, build, audit dependensi, dan secret scan. C
 
 Uji beban: set `DATABASE_URL` ke database kosong berakhiran `_test` dengan migrasi, `ALLOW_SYNTHETIC_SEED=true`, kemudian `node backend/scripts/load-test.js`. Skrip menyiapkan 1.500 siswa, enam semester, 20 mapel dan 100 sesi. Untuk mengulang tanpa menambah fixture, set `LOAD_SEED=false`. Uji ini memulai app sendiri, tidak menargetkan sekolah/produksi.
 
-OWASP ZAP harus dijalankan pada staging dengan data sintetis. Gunakan browser yang diproxy ZAP untuk login tiap role dan MFA; sertakan CSRF melalui script autentikasi/replacer yang menjaga sesi. Impor OpenAPI setelah login, batasi scope origin staging dan kecualikan layanan Drive/storage pihak ketiga. Jalankan passive scan lalu active scan sesuai jadwal staging. Verifikasi manual temuan false positive dan simpan laporan serta versi scanner. Jangan aktif-scan produksi tanpa jadwal dan persetujuan sekolah. Container Docker/ZAP tidak dijalankan dalam pengujian lokal yang dicatat saat ini.
+OWASP ZAP harus dijalankan pada staging dengan data sintetis. Gunakan browser yang diproxy ZAP untuk login tiap role; sertakan CSRF melalui script autentikasi/replacer yang menjaga sesi. Impor OpenAPI setelah login, batasi scope origin staging dan kecualikan layanan Drive/storage pihak ketiga. Jalankan passive scan lalu active scan sesuai jadwal staging. Verifikasi manual temuan false positive dan simpan laporan serta versi scanner. Jangan aktif-scan produksi tanpa jadwal dan persetujuan sekolah. Container Docker/ZAP tidak dijalankan dalam pengujian lokal yang dicatat saat ini.

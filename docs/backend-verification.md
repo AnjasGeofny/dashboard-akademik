@@ -43,6 +43,6 @@ Backup lokal belum memiliki objek sertifikat. Pemulihan database dan enkripsinya
 
 Belum dilakukan: build/run container melalui Docker daemon, workflow CI pada runner remote, deployment Render/Supabase, uji bucket privat dan signed URL nyata, restore sertifikat ke storage terpisah, CSP/HTTPS pada domain final, ZAP staging, dan uji pengguna sekolah. Tidak ada klaim sertifikasi keamanan.
 
-Operator perlu mencatat hasil dan penanggung jawab setiap pemeriksaan tersebut. Rilis tetap diblokir bila ada akses lintas siswa, bypass role/MFA, XSS/SQL injection, unggahan yang dapat dieksekusi pada origin aplikasi, secret terekspos, atau restore yang gagal/belum terbukti. Panduan langkahnya ada di [operations.md](operations.md).
+Operator perlu mencatat hasil dan penanggung jawab setiap pemeriksaan tersebut. Rilis tetap diblokir bila ada akses lintas siswa, pelanggaran hak akses, XSS/SQL injection, unggahan yang dapat dieksekusi pada origin aplikasi, secret terekspos, atau restore yang gagal/belum terbukti. Panduan langkahnya ada di [operations.md](operations.md).
 
 Pemeriksaan UI dan alasan desain dicatat dalam [laporan integrasi UI](../anti-slop/backend-delivery-2026-11-13.md).

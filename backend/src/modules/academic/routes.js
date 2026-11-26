@@ -1,3 +1,4 @@
+import { createStudentAccount } from "../auth/student-account.js";
 import { Router } from "express";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -62,7 +63,12 @@ export function academicRoutes(db) {
         ["students", "subjects", "classes", "extracurriculars"].includes(table)
       ) {
         values.push(`%${search}%`);
-        where.push(`name ILIKE $${values.length}`);
+        const pattern = "$" + values.length;
+        where.push(
+          table === "students"
+            ? "(name ILIKE " + pattern + " OR nis ILIKE " + pattern + ")"
+            : "name ILIKE " + pattern,
+        );
       }
       for (const key of ["academic_year_id", "semester_id", "class_id"])
         if (req.query[key] && key in schema.shape) {
@@ -125,6 +131,7 @@ export function academicRoutes(db) {
         async (req, res) => {
           const data = schema.parse(req.body),
             rowId = req.params.id ? id.parse(req.params.id) : null;
+          let initialAccount;
           const row = await mutate(db, req.user.id, table, rowId, async (c) => {
             if (table === "enrollments" && rowId) {
               const {
@@ -139,7 +146,7 @@ export function academicRoutes(db) {
                   old.student_id !== data.student_id)
               ) {
                 const used = await c.query(
-                  "SELECT 1 FROM report_grades WHERE student_id=$1 AND semester_id=$2 UNION ALL SELECT 1 FROM attendance_monthly WHERE student_id=$1 AND semester_id=$2 LIMIT 1",
+                  "SELECT 1 FROM report_grades WHERE student_id=$1 AND semester_id=$2 UNION ALL SELECT 1 FROM attendance_monthly WHERE student_id=$1 AND semester_id=$2 UNION ALL SELECT 1 FROM attendance_semester WHERE student_id=$1 AND semester_id=$2 LIMIT 1",
                   [old.student_id, old.semester_id],
                 );
                 if (used.rowCount)
@@ -168,6 +175,12 @@ export function academicRoutes(db) {
                 );
             }
             const saved = await saveRow(c, table, data, rowId);
+            if (table === "students" && !rowId && saved.status === "active")
+              initialAccount = await createStudentAccount(
+                c,
+                saved,
+                req.user.id,
+              );
             if (table === "students" && rowId) {
               await c.query(
                 `UPDATE users SET username=$1,active=CASE WHEN $2='inactive' THEN false ELSE active END,auth_version=auth_version+1 WHERE student_id=$3`,
@@ -180,30 +193,40 @@ export function academicRoutes(db) {
             }
             return saved;
           });
-          res.status(rowId ? 200 : 201).json({ data: row });
+          res
+            .status(rowId ? 200 : 201)
+            .json({ data: row, initial_account: initialAccount });
         },
       );
   }
   router.get("/users", management, async (req, res) => {
-    const { page, limit } = pageQuery(req.query);
+    const { page, limit, search } = pageQuery(req.query);
+    const role = z
+      .enum(["teacher", "management", "student"])
+      .optional()
+      .parse(req.query.role);
+    const from =
+      " FROM users u LEFT JOIN students s ON s.id=u.student_id WHERE ($1::text IS NULL OR u.role=$1) AND (coalesce(s.name,u.name) ILIKE $2 OR u.username ILIKE $2)";
+    const filters = [role ?? null, "%" + search + "%"];
     const { rows } = await db.query(
-      "SELECT id,username,name,role,student_id,active,mfa_enabled,must_change_password FROM users ORDER BY username LIMIT $1 OFFSET $2",
-      [limit, (page - 1) * limit],
+      "SELECT u.id,u.username,coalesce(s.name,u.name) AS name,u.role,u.student_id,u.active,u.must_change_password,u.uses_initial_password" +
+        from +
+        " ORDER BY u.username LIMIT $3 OFFSET $4",
+      [...filters, limit, (page - 1) * limit],
     );
-    res.json({
-      data: rows,
-      page,
-      limit,
-      total: Number(
-        (await db.query("SELECT count(*) FROM users")).rows[0].count,
-      ),
-    });
+    const total = Number(
+      (await db.query("SELECT count(*)" + from, filters)).rows[0].count,
+    );
+    res.json({ data: rows, page, limit, total });
   });
   router.post("/users", management, recentAuth, async (req, res) => {
     const data = z
       .object({
-        username: z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/),
-        name: text,
+        username: z
+          .string()
+          .regex(/^[a-zA-Z0-9._-]{1,100}$/)
+          .optional(),
+        name: text.optional(),
         role: z.enum(["management", "teacher", "student"]),
         student_id: id.nullable().default(null),
       })
@@ -214,13 +237,16 @@ export function academicRoutes(db) {
       if (data.role === "student") {
         const {
           rows: [s],
-        } = await c.query("SELECT nis FROM students WHERE id=$1", [
+        } = await c.query("SELECT nis,name FROM students WHERE id=$1", [
           data.student_id,
         ]);
         if (!s) fail(400, "STUDENT_REQUIRED", "Siswa harus dipilih.");
         data.username = s.nis;
+        data.name = s.name;
       } else if (data.student_id)
         fail(400, "INVALID_ROLE", "Akun staf tidak memiliki student_id.");
+      if (!data.name || !data.username)
+        fail(400, "IDENTITY_REQUIRED", "Nama dan username wajib diisi.");
       const {
         rows: [u],
       } = await c.query(
@@ -248,7 +274,38 @@ export function academicRoutes(db) {
   });
   router.patch("/users/:id", management, recentAuth, async (req, res) => {
     const rowId = id.parse(req.params.id),
-      data = z.object({ active: z.boolean() }).strict().parse(req.body);
+      data = z
+        .union([
+          z.object({ active: z.boolean() }).strict(),
+          z.object({ name: text }).strict(),
+        ])
+        .parse(req.body);
+    if ("name" in data) {
+      await transaction(db, async (c) => {
+        const before = (
+          await c.query("SELECT role,name FROM users WHERE id=$1 FOR UPDATE", [
+            rowId,
+          ])
+        ).rows[0];
+        if (!before) fail(404, "NOT_FOUND", "Akun tidak ditemukan.");
+        if (before.role === "student")
+          fail(400, "STUDENT_IDENTITY", "Ubah nama siswa melalui Data Master.");
+        await c.query("UPDATE users SET name=$1 WHERE id=$2", [
+          data.name,
+          rowId,
+        ]);
+        await audit(
+          c,
+          req.user.id,
+          "account_name_changed",
+          "users",
+          rowId,
+          { before: { name: before.name }, after: data },
+          true,
+        );
+      });
+      return res.json({ message: "Nama akun diperbarui." });
+    }
     if (rowId === req.user.id)
       fail(400, "SELF_LOCK", "Tidak dapat menonaktifkan akun sendiri.");
     await transaction(db, async (c) => {
@@ -339,7 +396,7 @@ export function academicRoutes(db) {
             "Pemulihan akun pengelola dilakukan oleh operator sekolah.",
           );
         await c.query(
-          `UPDATE users SET password_hash=$1,must_change_password=true,temporary_expires_at=now()+interval '24 hours',auth_version=auth_version+1 WHERE id=$2`,
+          `UPDATE users SET password_hash=$1,must_change_password=true,uses_initial_password=false,temporary_expires_at=now()+interval '24 hours',auth_version=auth_version+1 WHERE id=$2`,
           [await hashPassword(temporary), rowId],
         );
         await c.query("DELETE FROM sessions WHERE user_id=$1", [rowId]);

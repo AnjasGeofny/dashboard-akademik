@@ -13,8 +13,6 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
-      - key: MFA_ENCRYPTION_KEY
-        sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_KEY

@@ -4227,6 +4227,21 @@
                           ]
                         }
                       }
+                    },
+                    "initial_account": {
+                      "type": "object",
+                      "properties": {
+                        "nis": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "password": {
+                          "type": "string",
+                          "description": "Hanya pada respons pembuatan profil siswa aktif baru."
+                        }
+                      }
                     }
                   }
                 }
@@ -5359,15 +5374,11 @@
                     "stage": {
                       "enum": [
                         "full",
-                        "mfa",
                         "password"
                       ]
                     },
                     "csrf_token": {
                       "type": "string"
-                    },
-                    "mfa_enrolled": {
-                      "type": "boolean"
                     },
                     "user": {
                       "type": "object",
@@ -5395,309 +5406,10 @@
                             "null"
                           ],
                           "format": "uuid"
+                        },
+                        "uses_initial_password": {
+                          "type": "boolean"
                         }
-                      }
-                    },
-                    "recovery_codes": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/mfa/setup": {
-      "post": {
-        "summary": "mfa/setup",
-        "x-roles": "session",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {},
-                "required": [],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "secret": {
-                      "type": "string"
-                    },
-                    "uri": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/mfa/verify": {
-      "post": {
-        "summary": "mfa/verify",
-        "x-roles": "session",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "stage": {
-                      "enum": [
-                        "full",
-                        "mfa",
-                        "password"
-                      ]
-                    },
-                    "csrf_token": {
-                      "type": "string"
-                    },
-                    "mfa_enrolled": {
-                      "type": "boolean"
-                    },
-                    "user": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "username": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "role": {
-                          "enum": [
-                            "management",
-                            "teacher",
-                            "student"
-                          ]
-                        },
-                        "student_id": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "uuid"
-                        }
-                      }
-                    },
-                    "recovery_codes": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
                       }
                     }
                   }
@@ -5909,7 +5621,7 @@
     "/auth/reauthenticate": {
       "post": {
         "summary": "reauthenticate",
-        "x-roles": "session",
+        "x-roles": "management",
         "security": [
           {
             "session": []
@@ -5933,15 +5645,13 @@
                 "type": "object",
                 "properties": {
                   "password": {
-                    "type": "string"
-                  },
-                  "code": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
                   }
                 },
                 "required": [
-                  "password",
-                  "code"
+                  "password"
                 ],
                 "additionalProperties": false
               }
@@ -5954,123 +5664,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/mfa/reset": {
-      "post": {
-        "summary": "mfa/reset",
-        "x-roles": "session",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {},
-                "required": [],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "valid_for_ms": {
+                      "type": "integer"
+                    }
+                  }
                 }
               }
             }
@@ -6407,6 +6009,9 @@
                             "null"
                           ],
                           "format": "uuid"
+                        },
+                        "uses_initial_password": {
+                          "type": "boolean"
                         }
                       }
                     }
@@ -6859,7 +6464,10 @@
                             "type": "integer"
                           },
                           "subjects_expected": {
-                            "type": "integer"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "months_recorded": {
                             "type": "integer"
@@ -7296,7 +6904,10 @@
                               "type": "integer"
                             },
                             "subjects_expected": {
-                              "type": "integer"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             },
                             "months_recorded": {
                               "type": "integer"
@@ -7408,7 +7019,10 @@
                             "type": "integer"
                           },
                           "subjects_expected": {
-                            "type": "integer"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "months_recorded": {
                             "type": "integer"
@@ -7693,7 +7307,7 @@
     },
     "/imports/templates/{kind}": {
       "get": {
-        "summary": "Unduh CSV atau XLSX v1",
+        "summary": "Unduh template akademik per semester atau alumni",
         "x-roles": "management",
         "security": [
           {
@@ -7708,13 +7322,18 @@
             "schema": {
               "type": "string",
               "enum": [
-                "students",
-                "enrollments",
-                "subjects",
-                "class-subjects",
-                "grades",
-                "attendance"
+                "academic",
+                "alumni"
               ]
+            }
+          },
+          {
+            "name": "semester_id",
+            "in": "query",
+            "description": "Wajib untuk workbook akademik",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -7880,6 +7499,18 @@
                           "result": {
                             "type": "object",
                             "properties": {
+                              "accounts_created": {
+                                "type": "integer"
+                              },
+                              "period": {
+                                "type": "string"
+                              },
+                              "subjectCounts": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "integer"
+                                }
+                              },
                               "new": {
                                 "type": "integer"
                               },
@@ -8157,6 +7788,18 @@
                     "result": {
                       "type": "object",
                       "properties": {
+                        "accounts_created": {
+                          "type": "integer"
+                        },
+                        "period": {
+                          "type": "string"
+                        },
+                        "subjectCounts": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        },
                         "new": {
                           "type": "integer"
                         },
@@ -8170,6 +7813,10 @@
                           "type": "integer"
                         }
                       }
+                    },
+                    "accounts_xlsx": {
+                      "type": "string",
+                      "description": "Workbook base64, hanya pada respons commit pertama yang membuat akun."
                     }
                   }
                 }
@@ -11013,6 +10660,313 @@
         }
       }
     },
+    "/document-uploads/{type}/preview": {
+      "post": {
+        "summary": "Cocokkan nama PDF dengan NIS",
+        "x-roles": "management",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tka",
+                "diploma"
+              ]
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "names"
+                ],
+                "properties": {
+                  "names": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "nis": {
+                            "type": "string"
+                          },
+                          "student": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/document-uploads/{type}": {
+      "post": {
+        "summary": "Simpan PDF yang dipilih pada pratinjau",
+        "x-roles": "management",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tka",
+                "diploma"
+              ]
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Permintaan ditolak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "version"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{studentId}": {
       "post": {
         "summary": "Unggah sertifikat privat, maksimal 1 MB",
@@ -11417,6 +11371,24 @@
               "maximum": 100,
               "default": 50
             }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "management",
+                "teacher",
+                "student"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11456,10 +11428,10 @@
                             ],
                             "format": "uuid"
                           },
-                          "active": {
+                          "uses_initial_password": {
                             "type": "boolean"
                           },
-                          "mfa_enabled": {
+                          "active": {
                             "type": "boolean"
                           },
                           "must_change_password": {
@@ -11579,9 +11551,33 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "username",
-                  "name",
                   "role"
+                ],
+                "oneOf": [
+                  {
+                    "properties": {
+                      "role": {
+                        "const": "student"
+                      }
+                    },
+                    "required": [
+                      "student_id"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "role": {
+                        "enum": [
+                          "teacher",
+                          "management"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "username",
+                      "name"
+                    ]
+                  }
                 ],
                 "properties": {
                   "username": {
@@ -11712,7 +11708,7 @@
     },
     "/users/{id}": {
       "patch": {
-        "summary": "Aktif/nonaktif; membatalkan sesi",
+        "summary": "Ubah status akses atau nama tampilan staf",
         "x-roles": "management",
         "security": [
           {
@@ -11744,12 +11740,26 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "active"
+                "oneOf": [
+                  {
+                    "required": [
+                      "active"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "name"
+                    ]
+                  }
                 ],
                 "properties": {
                   "active": {
                     "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 },
                 "additionalProperties": false
@@ -11843,7 +11853,7 @@
     },
     "/users/{id}/reset-password": {
       "post": {
-        "summary": "Reset akun guru/siswa; tidak menghapus MFA",
+        "summary": "Reset kata sandi akun guru/siswa",
         "x-roles": "management",
         "security": [
           {
@@ -12292,6 +12302,18 @@
                         "result": {
                           "type": "object",
                           "properties": {
+                            "accounts_created": {
+                              "type": "integer"
+                            },
+                            "period": {
+                              "type": "string"
+                            },
+                            "subjectCounts": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "integer"
+                              }
+                            },
                             "new": {
                               "type": "integer"
                             },
@@ -12314,6 +12336,12 @@
                           "type": "string",
                           "format": "date-time"
                         }
+                      }
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
                       }
                     },
                     "data": {
@@ -12459,6 +12487,8 @@
             "schema": {
               "type": "string",
               "enum": [
+                "academic",
+                "alumni",
                 "students",
                 "enrollments",
                 "subjects",

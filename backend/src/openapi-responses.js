@@ -30,7 +30,7 @@ export function documentResponses(paths) {
             class_id: uuid,
             label: string,
             homeroom_teacher: string,
-            grade_level: { type: 'integer', enum: [10, 11, 12] },
+            grade_level: { type: "integer", enum: [10, 11, 12] },
             total: integer,
           }),
           object({
@@ -82,7 +82,17 @@ export function documentResponses(paths) {
   ]) {
     const row = object({ id: uuid, ...z.toJSONSchema(schema).properties });
     returns(paths, `/${route}`, "get", page(row));
-    returns(paths, `/${route}`, "post", object({ data: row }), 201);
+    const created = { data: row };
+    if (route === "students")
+      created.initial_account = object({
+        nis: string,
+        name: string,
+        password: {
+          type: "string",
+          description: "Hanya pada respons pembuatan profil siswa aktif baru.",
+        },
+      });
+    returns(paths, `/${route}`, "post", object(created), 201);
     if (paths[`/${route}/{id}`].get)
       returns(paths, `/${route}/{id}`, "get", object({ data: row }));
     returns(paths, `/${route}/{id}`, "put", object({ data: row }));
@@ -93,23 +103,21 @@ export function documentResponses(paths) {
     name: string,
     role: { enum: ["management", "teacher", "student"] },
     student_id: { type: ["string", "null"], format: "uuid" },
+    uses_initial_password: { type: "boolean" },
   });
   returns(paths, "/auth/csrf", "get", object({ csrf_token: string }));
   returns(paths, "/auth/me", "get", object({ user }));
   const stage = object({
-    stage: { enum: ["full", "mfa", "password"] },
+    stage: { enum: ["full", "password"] },
     csrf_token: string,
-    mfa_enrolled: { type: "boolean" },
     user,
-    recovery_codes: array(string),
   });
   returns(paths, "/auth/login", "post", stage);
-  returns(paths, "/auth/mfa/verify", "post", stage);
   returns(
     paths,
-    "/auth/mfa/setup",
+    "/auth/reauthenticate",
     "post",
-    object({ secret: string, uri: string }),
+    object({ message: string, valid_for_ms: integer }),
   );
   returns(
     paths,
@@ -120,8 +128,8 @@ export function documentResponses(paths) {
       properties: {
         ...user.properties,
         active: { type: "boolean" },
-        mfa_enabled: { type: "boolean" },
         must_change_password: { type: "boolean" },
+        uses_initial_password: { type: "boolean" },
       },
     }),
   );
@@ -154,7 +162,7 @@ export function documentResponses(paths) {
     lowest_score: nullableNumber,
     attendance_percentage: nullableNumber,
     subjects_recorded: integer,
-    subjects_expected: integer,
+    subjects_expected: nullableNumber,
     months_recorded: integer,
     total_days: integer,
     hadir: integer,
@@ -218,7 +226,13 @@ export function documentResponses(paths) {
         ...z.toJSONSchema(models.students.schema).properties,
       }),
       summary: { anyOf: [metrics, { type: "null" }] },
-      attendance_summary: object({total_days:integer,hadir:integer,izin:integer,sakit:integer,alpha:integer}),
+      attendance_summary: object({
+        total_days: integer,
+        hadir: integer,
+        izin: integer,
+        sakit: integer,
+        alpha: integer,
+      }),
       series: array(object({ ...metrics.properties, label: string })),
       subjects: array(
         object({
@@ -250,6 +264,9 @@ export function documentResponses(paths) {
     }),
   );
   const counts = object({
+    accounts_created: integer,
+    period: string,
+    subjectCounts: { type: "object", additionalProperties: integer },
     new: integer,
     updated: integer,
     unchanged: integer,
@@ -271,6 +288,7 @@ export function documentResponses(paths) {
     "get",
     object({
       batch,
+      columns: array(string),
       data: array(
         object({
           row_number: integer,
@@ -287,8 +305,33 @@ export function documentResponses(paths) {
     paths,
     "/imports/{id}/commit",
     "post",
-    object({ message: string, result: counts }),
+    object({
+      message: string,
+      result: counts,
+      accounts_xlsx: {
+        type: "string",
+        description:
+          "Workbook base64, hanya pada respons commit pertama yang membuat akun.",
+      },
+    }),
   );
+  returns(
+    paths,
+    "/document-uploads/{type}/preview",
+    "post",
+    object({
+      data: array(
+        object({
+          name: string,
+          nis: string,
+          student: string,
+          version: string,
+          error: { type: ["string", "null"] },
+        }),
+      ),
+    }),
+  );
+  returns(paths, "/document-uploads/{type}", "post", object({ id: uuid }), 201);
   returns(paths, "/files/{studentId}", "post", object({ id: uuid }), 201);
   returns(
     paths,

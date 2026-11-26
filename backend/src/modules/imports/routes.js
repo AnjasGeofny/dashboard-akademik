@@ -1,9 +1,11 @@
+import { createStudentAccount } from "../auth/student-account.js";
+import { workbookTemplate, processWorkbook } from "./workbook.js";
 import { Router } from "express";
 import multer from "multer";
 import { Worker } from "node:worker_threads";
 import ExcelJS from "exceljs";
 import Papa from "papaparse";
-import { templates, safeCell } from "./templates.js";
+import { templates, safeCell, academicSheets, downloadableKinds } from "./templates.js";
 import { validateRows, requireTemplate } from "./service.js";
 import { transaction, audit } from "../../db/pool.js";
 import { management, limit } from "../../middleware/security.js";
@@ -13,10 +15,15 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
 }).single("file");
-function parse(file, columns) {
+function parse(file, columns, kind) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL("./parse-worker.js", import.meta.url), {
-      workerData: { buffer: file.buffer, name: file.originalname, columns },
+      workerData: {
+        buffer: file.buffer,
+        name: file.originalname,
+        columns,
+        kind,
+      },
       resourceLimits: { maxOldGenerationSizeMb: 256 },
     });
     const timer = setTimeout(() => {
@@ -44,14 +51,23 @@ export function importRoutes(db, config) {
   r.use(management);
   r.get("/templates", (_req, res) =>
     res.json({
-      data: Object.entries(templates).map(([id, t]) => ({
+      data: downloadableKinds.map((id) => ({
         id,
-        columns: t.columns,
+        columns: templates[id].columns,
+        ...(id === "academic" && { sheets: academicSheets }),
       })),
     }),
   );
   r.get("/templates/:kind", async (req, res) => {
-    const { columns } = requireTemplate(req.params.kind);
+    if (!downloadableKinds.includes(req.params.kind))
+      fail(404, "NOT_FOUND", "Template tidak tersedia.");
+    const { columns } = templates[req.params.kind];
+    if (req.params.kind === "academic") {
+      const wb = new ExcelJS.Workbook();
+      await workbookTemplate(wb, db, id.parse(req.query.semester_id));
+      res.attachment("Template_Akademik.xlsx");
+      return res.send(Buffer.from(await wb.xlsx.writeBuffer()));
+    }
     if (req.query.format === "xlsx") {
       const wb = new ExcelJS.Workbook(),
         sheet = wb.addWorksheet("Data");
@@ -66,23 +82,17 @@ export function importRoutes(db, config) {
         ["Gunakan kode referensi, jangan nama tampilan"],
         ["Maksimal 10.000 baris, 5 MB"],
       ]);
-      const refs = wb.addWorksheet("Referensi");
-      refs.addRow(["jenis", "kode", "keterangan"]);
-      for (const [table, sql] of [
-        ["tahun", "SELECT name AS code,name FROM academic_years"],
-        ["mapel", "SELECT code,name FROM subjects WHERE active"],
+      wb.getWorksheet("Petunjuk").addRows([
         [
-          "kelas",
-          "SELECT c.code,y.name||' / '||c.name AS name FROM classes c JOIN academic_years y ON y.id=c.academic_year_id WHERE c.active",
+          "Siswa terdaftar",
+          "Isi NIS sebagai teks dan tahun lulus empat digit. Biarkan identitas kosong untuk mempertahankan data lama.",
         ],
-      ]) {
-        for (const row of (await db.query(sql)).rows)
-          refs.addRow([table, row.code, row.name]);
-      }
-      res.attachment(`template_${req.params.kind}_v1.xlsx`);
-      res.type(
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      );
+        [
+          "Alumni arsip",
+          "Isi juga nama lengkap dan jenis kelamin (L/P). NISN opsional.",
+        ],
+      ]);
+      res.attachment("Template_Alumni.xlsx");
       res.send(Buffer.from(await wb.xlsx.writeBuffer()));
     } else {
       res.attachment(`template_${req.params.kind}_v1.csv`);
@@ -96,7 +106,13 @@ export function importRoutes(db, config) {
       "SELECT id,kind,status,result,created_at,expires_at FROM import_batches WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
       [req.user.id, limit, (page - 1) * limit],
     );
-    const total = Number((await db.query("SELECT count(*) FROM import_batches WHERE user_id=$1",[req.user.id])).rows[0].count);
+    const total = Number(
+      (
+        await db.query("SELECT count(*) FROM import_batches WHERE user_id=$1", [
+          req.user.id,
+        ])
+      ).rows[0].count,
+    );
     res.json({ data: rows, page, limit, total });
   });
   r.post(
@@ -139,7 +155,11 @@ export function importRoutes(db, config) {
       }, 15000);
       heartbeat.unref();
       try {
-        const parsed = await parse(req.file, templates[batch.kind].columns);
+        const parsed = await parse(
+          req.file,
+          templates[batch.kind].columns,
+          batch.kind,
+        );
         req.file.buffer = null;
         if (!parsed.length)
           fail(400, "EMPTY_IMPORT", "File tidak memiliki baris data.");
@@ -149,8 +169,20 @@ export function importRoutes(db, config) {
               "SELECT revision FROM data_revision WHERE id=1 FOR SHARE",
             )
           ).rows[0].revision;
-          const rows = await validateRows(c, batch.kind, parsed);
+          const workbook = ["academic", "alumni"].includes(batch.kind);
+          const rows = workbook
+            ? await processWorkbook(c, batch.kind, parsed)
+            : await validateRows(c, batch.kind, parsed);
           const summary = { new: 0, updated: 0, unchanged: 0, error: 0 };
+          if (batch.kind === "academic") {
+            summary.period =
+              parsed[0].data.semester + " " + parsed[0].data.tahun_ajaran;
+            summary.subjectCounts = Object.create(null);
+            for (const { data } of rows)
+              if (data.sheet === "Nilai Rapor")
+                summary.subjectCounts[data.nis] =
+                  (summary.subjectCounts[data.nis] || 0) + 1;
+          }
           for (const row of rows) {
             summary[row.change]++;
             await c.query(
@@ -201,12 +233,12 @@ export function importRoutes(db, config) {
       "SELECT row_number,data,errors,change FROM import_rows WHERE batch_id=$1 ORDER BY row_number LIMIT $2 OFFSET $3",
       [batchId, limit, (page - 1) * limit],
     );
-    res.json({ batch, data: rows, page, limit });
+    res.json({ batch, columns: templates[batch.kind].columns, data: rows, page, limit });
   });
   r.get("/:id/errors", async (req, res) => {
     const batchId = id.parse(req.params.id);
     const { rows } = await db.query(
-      `SELECT r.row_number,r.errors FROM import_rows r JOIN import_batches b ON b.id=r.batch_id WHERE b.id=$1 AND b.user_id=$2 AND r.change='error' ORDER BY row_number`,
+      `SELECT r.row_number,r.errors,r.data FROM import_rows r JOIN import_batches b ON b.id=r.batch_id WHERE b.id=$1 AND b.user_id=$2 AND r.change='error' ORDER BY row_number`,
       [batchId, req.user.id],
     );
     res.attachment("kesalahan_impor.csv");
@@ -214,9 +246,10 @@ export function importRoutes(db, config) {
     res.send(
       "\uFEFF" +
         Papa.unparse([
-          ["baris", "kesalahan"],
+          ["sheet", "baris", "kesalahan"],
           ...rows.map((r) => [
-            r.row_number,
+            r.data.sheet || "Data",
+            r.data.baris || r.row_number,
             safeCell(r.errors.map((e) => e.message).join("; ")),
           ]),
         ]),
@@ -243,7 +276,7 @@ export function importRoutes(db, config) {
       if (batch.status === "committed") {
         if (batch.commit_key !== key)
           fail(409, "ALREADY_COMMITTED", "Impor sudah disimpan.");
-        return batch.result;
+        return { summary: batch.result };
       }
       if (batch.status !== "ready" || new Date(batch.expires_at) < new Date())
         fail(
@@ -257,39 +290,76 @@ export function importRoutes(db, config) {
           "IMPORT_STALE",
           "Data telah berubah. Unggah ulang untuk pratinjau terbaru.",
         );
-      const rows = await validateRows(
-        c,
-        batch.kind,
-        (
-          await c.query(
-            "SELECT row_number,data FROM import_rows WHERE batch_id=$1 ORDER BY row_number",
-            [batch.id],
-          )
-        ).rows,
-      );
-      if (rows.some((r) => r.errors.length))
-        fail(409, "IMPORT_STALE", "Validasi berubah. Unggah ulang berkas.");
-      const { table, keys } = templates[batch.kind];
-      for (const row of rows) {
-        if (row.change === "unchanged") continue;
-        const fields = Object.keys(row.resolved),
-          update = fields.filter((k) => !keys.includes(k));
-        const {
-          rows: [saved],
-        } = await c.query(
-          `INSERT INTO ${table}(${fields.join(",")}) VALUES(${fields.map((_, i) => `$${i + 1}`).join(",")}) ON CONFLICT(${keys.join(",")}) DO UPDATE SET ${update.length ? update.map((k) => `${k}=excluded.${k}`).join(",") : `${keys[0]}=excluded.${keys[0]}`} RETURNING id`,
-          Object.values(row.resolved),
-        );
-        await audit(c, req.user.id, "import_row", table, saved.id, {
-          before: row.before,
-          after: row.resolved,
-          batch_id: batch.id,
+      const input = (
+        await c.query(
+          "SELECT row_number,data FROM import_rows WHERE batch_id=$1 ORDER BY row_number",
+          [batch.id],
+        )
+      ).rows;
+      const accounts = [];
+      const issued = new Set();
+      if (["academic", "alumni"].includes(batch.kind)) {
+        await processWorkbook(c, batch.kind, input, {
+          actor: req.user.id,
+          batch: batch.id,
+          accounts,
+          issued,
         });
+      } else {
+        const rows = await validateRows(c, batch.kind, input);
+        if (rows.some((r) => r.errors.length))
+          fail(409, "IMPORT_STALE", "Validasi berubah. Unggah ulang berkas.");
+        const { table, keys } = templates[batch.kind];
+        for (const row of rows) {
+          if (row.change === "unchanged") continue;
+          const fields = Object.keys(row.resolved),
+            update = fields.filter((k) => !keys.includes(k));
+          const {
+            rows: [saved],
+          } = await c.query(
+            `INSERT INTO ${table}(${fields.join(",")}) VALUES(${fields.map((_, i) => `$${i + 1}`).join(",")}) ON CONFLICT(${keys.join(",")}) DO UPDATE SET ${update.length ? update.map((k) => `${k}=excluded.${k}`).join(",") : `${keys[0]}=excluded.${keys[0]}`} RETURNING id`,
+            Object.values(row.resolved),
+          );
+          if (
+            batch.kind === "students" &&
+            !row.before &&
+            row.resolved.status === "active"
+          )
+            accounts.push(
+              await createStudentAccount(
+                c,
+                { ...row.resolved, id: saved.id },
+                req.user.id,
+                issued,
+              ),
+            );
+          await audit(c, req.user.id, "import_row", table, saved.id, {
+            before: row.before,
+            after: row.resolved,
+            batch_id: batch.id,
+          });
+        }
+      }
+      let accountFile;
+      if (accounts.length) {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Akun siswa baru");
+        sheet.addRow(["NIS (username)", "Nama siswa", "Kata sandi awal"]);
+        for (const account of accounts)
+          sheet.addRow([account.nis, account.name, account.password]);
+        sheet.columns.forEach((column) => {
+          column.width = 28;
+          column.numFmt = "@";
+        });
+        accountFile = Buffer.from(await workbook.xlsx.writeBuffer()).toString(
+          "base64",
+        );
+        batch.result.accounts_created = accounts.length;
       }
       await c.query("UPDATE data_revision SET revision=revision+1 WHERE id=1");
       await c.query(
-        "UPDATE import_batches SET status='committed',commit_key=$1 WHERE id=$2",
-        [key, batch.id],
+        "UPDATE import_batches SET status='committed',commit_key=$1,result=$3 WHERE id=$2",
+        [key, batch.id, batch.result],
       );
       await audit(
         c,
@@ -299,9 +369,13 @@ export function importRoutes(db, config) {
         batch.id,
         batch.result,
       );
-      return batch.result;
+      return { summary: batch.result, accountFile };
     });
-    res.json({ message: "Impor berhasil disimpan.", result });
+    res.json({
+      message: "Impor berhasil disimpan.",
+      result: result.summary,
+      accounts_xlsx: result.accountFile,
+    });
   });
   return r;
 }

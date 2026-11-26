@@ -24,13 +24,12 @@ try {
     else {
       user = (
         await c.query(
-          `UPDATE users SET password_hash=$1,must_change_password=true,temporary_expires_at=now()+interval '24 hours',mfa_enabled=false,mfa_secret=NULL,mfa_last_step=-1,auth_version=auth_version+1 WHERE username=$2 AND role='management' RETURNING id`,
+          `UPDATE users SET password_hash=$1,must_change_password=true,temporary_expires_at=now()+interval '24 hours',auth_version=auth_version+1 WHERE username=$2 AND role='management' RETURNING id`,
           [await hashPassword(temporary), username.toLowerCase()],
         )
       ).rows[0];
       if (!user) throw new Error("Akun pengelola tidak ditemukan.");
       await c.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
-      await c.query("DELETE FROM recovery_codes WHERE user_id=$1", [user.id]);
     }
     await audit(
       c,

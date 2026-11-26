@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Trophy,
   Database,
+  Settings,
   Menu,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ const managementMenu = [
   { path: '/achievements', label: 'Prestasi', icon: Trophy },
   { path: '/documents', label: 'Dokumen', icon: FolderOpen },
   { path: '/data-management', label: 'Impor', icon: Database },
+    { path: '/administration', label: 'Administrasi', icon: Settings },
 ];
 
 const studentMenu = [

@@ -1,3 +1,6 @@
+import ExcelJS from "exceljs";
+import { PDFDocument } from "pdf-lib";
+import { workbookTemplate } from "../src/modules/imports/workbook.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
@@ -6,10 +9,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import { createPool } from "../src/db/pool.js";
-import { hashPassword, createTotp } from "../src/modules/auth/crypto.js";
+import { hashPassword } from "../src/modules/auth/crypto.js";
 const url = process.env.TEST_DATABASE_URL;
 test(
-  "Integrasi PostgreSQL: akses, MFA, impor, analitik, dan sesi",
+  "Integrasi PostgreSQL: akses, akun, impor, analitik, dan sesi",
   { skip: !url },
   async (t) => {
     const admin = new pg.Client({ connectionString: url });
@@ -24,17 +27,29 @@ test(
     const owner = createPool(target.href);
     let db;
     try {
+      const password = "kata sandi integrasi panjang";
+      const hash = await hashPassword(password);
       for (const name of (
         await readdir(new URL("../migrations/", import.meta.url))
       )
         .filter((n) => n.endsWith(".sql"))
-        .sort())
+        .sort()) {
+        if (name === "010_remove_authenticator.sql") {
+          await owner.query(
+            "INSERT INTO users(username,name,role,password_hash,must_change_password,mfa_enabled,mfa_secret) VALUES('admin','Admin','management',$1,false,true,'contoh-lama')",
+            [hash],
+          );
+          await owner.query(
+            "INSERT INTO sessions(token_hash,csrf_token,user_id,stage,expires_at) SELECT 'tertunda','uji',id,'mfa',now()+interval '5 minutes' FROM users WHERE username='admin'",
+          );
+        }
         await owner.query(
           await readFile(
             new URL(`../migrations/${name}`, import.meta.url),
             "utf8",
           ),
         );
+      }
       await owner.query(
         `GRANT USAGE ON SCHEMA app TO ${role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA app TO ${role}; GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA app TO ${role}; REVOKE UPDATE,DELETE,TRUNCATE ON app.audit_logs FROM ${role}`,
       );
@@ -44,7 +59,6 @@ test(
       const config = {
         production: false,
         origin: "http://localhost:5173",
-        key: randomBytes(32),
         trustProxy: false,
         cspReportOnly: false,
         allowImports: true,
@@ -52,6 +66,15 @@ test(
       };
       let signs = 0;
       t.mock.method(globalThis, "fetch", async (url, options) => {
+        if (
+          url.startsWith(
+            "https://storage.example.test/storage/v1/object/certificates/",
+          ) &&
+          options.method === "POST"
+        ) {
+          assert.equal(options.headers["Content-Type"], "application/pdf");
+          return Response.json({});
+        }
         assert.ok(
           url.startsWith(
             "https://storage.example.test/storage/v1/object/sign/",
@@ -70,9 +93,7 @@ test(
       config.supabaseUrl = "https://storage.example.test";
       config.storageKey = "synthetic-storage-key";
       config.bucket = "certificates";
-      const app = createApp(db, config),
-        password = "kata sandi integrasi panjang";
-      const hash = await hashPassword(password);
+      const app = createApp(db, config);
       const s1 = (
         await owner.query(
           "INSERT INTO students(nis,name,gender) VALUES('00123','Siswa A','L') RETURNING id",
@@ -83,9 +104,10 @@ test(
           "INSERT INTO students(nis,name,gender) VALUES('00124','Siswa B','P') RETURNING id",
         )
       ).rows[0].id;
-      const users = {};
+      const users = {
+        admin: (await owner.query("SELECT id FROM users WHERE username='admin'")).rows[0].id,
+      };
       for (const [username, roleName, student] of [
-        ["admin", "management", null],
         ["guru", "teacher", null],
         ["00123", "student", s1],
         ["00124", "student", s2],
@@ -160,41 +182,20 @@ test(
       const manager = client(),
         teacher = client(),
         student = client();
-      let totp, codes;
-      await t.test(
-        "MFA pengelola wajib, kode pemulihan hanya sekali pakai",
-        async () => {
-          assert.equal((await login(manager, "admin")).body.stage, "mfa");
-          assert.equal((await manager.get("/students")).status, 401);
-          const setup = await manager.post("/auth/mfa/setup");
-          assert.equal(setup.status, 200);
-          totp = createTotp("admin", setup.body.secret);
-          let r = await manager.post("/auth/mfa/verify", {
-            code: totp.generate(),
-          });
-          assert.equal(r.status, 200, JSON.stringify(r.body));
-          assert.equal(r.body.recovery_codes.length, 10);
-          codes = r.body.recovery_codes;
-          manager.setCsrf(r.body.csrf_token);
-          assert.equal((await manager.get("/students")).status, 200);
-          const other = client();
-          await login(other, "admin");
-          assert.equal(
-            (await other.post("/auth/mfa/verify", { code: totp.generate() }))
-              .status,
-            401,
-          );
-          r = await other.post("/auth/mfa/verify", { code: codes[0] });
-          assert.equal(r.status, 200);
-          other.setCsrf(r.body.csrf_token);
-          await other.post("/auth/logout");
-          await login(other, "admin");
-          assert.equal(
-            (await other.post("/auth/mfa/verify", { code: codes[0] })).status,
-            401,
-          );
-        },
-      );
+      await t.test("Pengelola lama masuk dengan kata sandi dan mengonfirmasi tindakan akun", async () => {
+        assert.equal((await owner.query("SELECT 1 FROM sessions WHERE token_hash='tertunda'")).rowCount, 0);
+        const r = await login(manager, "admin");
+        assert.equal(r.body.stage, "full");
+        assert.equal(r.body.user.role, "management");
+        assert.equal((await manager.get("/students")).status, 200);
+        assert.equal((await manager.post("/users", {})).body.error.code, "REAUTH_REQUIRED");
+        const wrong = await manager.post("/auth/reauthenticate", { password: "keliru" });
+        assert.equal(wrong.status, 401);
+        assert.equal((await manager.post("/users", {})).body.error.code, "REAUTH_REQUIRED");
+        const confirmed = await manager.post("/auth/reauthenticate", { password });
+        assert.equal(confirmed.status, 200);
+        assert.equal(confirmed.body.valid_for_ms, 300000);
+      });
       await t.test(
         "Guru read-only dan siswa tidak membaca milik siswa lain",
         async () => {
@@ -230,6 +231,71 @@ test(
         },
       );
       await t.test(
+        "Kategori akun, identitas siswa, dan koreksi nama staf",
+        async () => {
+          const list = async (path) =>
+            (await manager.get("/users?" + path)).body;
+          const filtered = await list(
+            "role=student&search=0012&limit=1&page=2",
+          );
+          assert.equal(filtered.total, 2);
+          assert.deepEqual(
+            filtered.data.map((r) => r.username),
+            ["00124"],
+          );
+          assert.equal((await list("role=teacher&search=0012")).total, 0);
+          assert.equal((await manager.get("/users?role=admin")).status, 400);
+          assert.equal((await teacher.get("/users?role=teacher")).status, 403);
+          assert.equal((await student.get("/users")).status, 403);
+          const patch = (id, body) =>
+            manager.agent
+              .patch("/api/v1/users/" + id)
+              .set("Origin", config.origin)
+              .set("X-CSRF-Token", manager.csrf())
+              .send(body);
+          assert.equal(
+            (await patch(users.guru, { name: "Guru Matematika" })).status,
+            200,
+          );
+          assert.equal(
+            (await teacher.get("/auth/me")).body.user.name,
+            "Guru Matematika",
+          );
+          assert.equal((await list("role=teacher&search=Matematika")).total, 1);
+          assert.equal(
+            (await patch(users["00123"], { name: "Gabung" })).status,
+            400,
+          );
+          assert.equal(
+            (await patch(users.admin, { active: false })).status,
+            400,
+          );
+          const archived = (
+            await db.query(
+              "INSERT INTO students(nis,name,gender) VALUES('000987','Siswa Contoh','P') RETURNING id",
+            )
+          ).rows[0];
+          assert.equal(
+            (await manager.get("/students?search=000987")).body.data[0].id,
+            archived.id,
+          );
+          const created = await manager.post("/users", {
+            role: "student",
+            student_id: archived.id,
+          });
+          assert.equal(created.status, 201);
+          assert.equal(created.body.data.username, "000987");
+          await db.query(
+            "UPDATE students SET name='Siswa Setelah Koreksi' WHERE id=$1",
+            [archived.id],
+          );
+          assert.equal(
+            (await list("role=student&search=Setelah")).data[0].name,
+            "Siswa Setelah Koreksi",
+          );
+        },
+      );
+      await t.test(
         "Pemilih dokumen memisahkan kelas aktif, alumni, pencarian dan akses siswa",
         async () => {
           const a = (
@@ -259,7 +325,7 @@ test(
             );
             assert.equal(groups.body.data[0].total, 2);
             assert.equal(groups.body.data[0].class_id, klass);
-          assert.equal(groups.body.data[0].grade_level, 10);
+            assert.equal(groups.body.data[0].grade_level, 10);
             const grads = await teacher.get(
               "/document-roster/groups?mode=graduated",
             );
@@ -304,35 +370,21 @@ test(
           }
         },
       );
-      await t.test(
-        "Tantangan kedaluwarsa dan lima percobaan gagal tidak dapat digunakan",
-        async () => {
-          const exhausted = client();
-          await login(exhausted, "admin");
-          for (let i = 0; i < 5; i++)
-            assert.equal(
-              (await exhausted.post("/auth/mfa/verify", { code: "invalid" }))
-                .status,
-              401,
-            );
-          assert.equal(
-            (await exhausted.post("/auth/mfa/verify", { code: codes[1] }))
-              .status,
-            401,
-          );
-          const expired = client();
-          await login(expired, "admin");
-          await owner.query(
-            "UPDATE sessions SET expires_at=now()-interval '1 second' WHERE csrf_token=$1",
-            [expired.csrf()],
-          );
-          assert.equal(
-            (await expired.post("/auth/mfa/verify", { code: codes[1] })).status,
-            403,
-          );
-          assert.equal((await expired.get("/students")).status, 401);
-        },
-      );
+      await t.test("Pengelola baru wajib mengganti kata sandi sementara sebelum mendapat akses", async () => {
+        const created = await manager.post("/users", {
+          username: "pengelola-baru", name: "Pengelola Baru", role: "management",
+        });
+        assert.equal(created.status, 201);
+        const account = client();
+        const temporary = created.body.temporary_password;
+        assert.equal((await login(account, "pengelola-baru", temporary)).body.stage, "password");
+        assert.equal((await account.get("/students")).status, 401);
+        assert.equal((await account.post("/auth/reauthenticate", { password: temporary })).status, 401);
+        assert.equal((await account.post("/auth/change-password", {
+          current_password: temporary, password,
+        })).status, 200);
+        assert.equal((await login(account, "pengelola-baru")).body.stage, "full");
+      });
       await t.test(
         "Berkas privat memeriksa pemilik sebelum menandatangani URL",
         async () => {
@@ -583,7 +635,6 @@ test(
             (
               await manager.post("/auth/reauthenticate", {
                 password,
-                code: codes[1],
               })
             ).status,
             200,
@@ -616,14 +667,6 @@ test(
           assert.equal(
             (await manager.post(`/users/${users.admin}/reset-password`)).status,
             403,
-          );
-          assert.equal(
-            (
-              await owner.query("SELECT mfa_enabled FROM users WHERE id=$1", [
-                users.admin,
-              ])
-            ).rows[0].mfa_enabled,
-            true,
           );
           const changed = await manager.agent
             .put(`/api/v1/users/${users["00124"]}/role`)
@@ -765,6 +808,271 @@ test(
               [s1],
             ),
           );
+        },
+      );
+      await t.test("Unduhan template terbatas pada akademik dan alumni", async () => {
+        const list = await manager.get("/imports/templates");
+        assert.equal(list.status, 200);
+        assert.deepEqual(list.body.data.map((t) => t.id), ["academic", "alumni"]);
+        for (const kind of ["grades", "attendance", "students", "enrollments", "subjects", "class-subjects"]) {
+          assert.equal((await manager.get("/imports/templates/" + kind)).status, 404);
+        }
+        assert.equal((await manager.get("/imports/templates/academic?semester_id=" + next)).status, 200);
+        for (const format of ["csv", "xlsx"]) {
+          assert.equal((await manager.get("/imports/templates/alumni?format=" + format)).status, 200);
+        }
+      });
+      await t.test(
+        "Workbook 400 siswa, alumni arsip dan dokumen per NIS",
+        async () => {
+          const wb = new ExcelJS.Workbook();
+          await workbookTemplate(wb, db, next);
+          for (let i = 0; i < 400; i++) {
+            const nis = String(1000 + i).padStart(6, "0");
+            wb.getWorksheet("Siswa dan Kelas").addRow([
+              nis,
+              "Siswa " + i,
+              "",
+              "L",
+              "",
+              "X-1",
+            ]);
+            wb.getWorksheet("Nilai Rapor").addRow([
+              nis,
+              "MAT",
+              i === 0 ? 0 : 85,
+            ]);
+            wb.getWorksheet("Kehadiran Semester").addRow([nis, 85, 3, 1, 1]);
+          }
+          async function send(kind, content, name) {
+            const r = await manager.agent
+              .post("/api/v1/imports/" + kind)
+              .set("Origin", config.origin)
+              .set("X-CSRF-Token", manager.csrf())
+              .attach("file", Buffer.from(content), name);
+            assert.equal(r.status, 201, JSON.stringify(r.body));
+            return r.body.id;
+          }
+          const batch = await send(
+            "academic",
+            await wb.xlsx.writeBuffer(),
+            "Akademik.xlsx",
+          );
+          const preview = (await manager.get("/imports/" + batch)).body.batch;
+          assert.equal(preview.status, "ready");
+          assert.equal(preview.result.new, 1200);
+          assert.equal(
+            (await db.query("SELECT 1 FROM students WHERE nis='001000'"))
+              .rowCount,
+            0,
+          );
+          const commitKey = randomUUID();
+          const saved = await commit(batch, commitKey);
+          assert.equal(saved.status, 200);
+          assert.equal(saved.body.result.accounts_created, 400);
+          const accounts = new ExcelJS.Workbook();
+          await accounts.xlsx.load(
+            Buffer.from(saved.body.accounts_xlsx, "base64"),
+          );
+          const issued = accounts.worksheets[0];
+          assert.equal(issued.rowCount, 401);
+          const passwords = new Set();
+          for (let row = 2; row <= 401; row++) {
+            const value = issued.getCell("C" + row).text;
+            assert.match(value, /^smardha[A-Z2-9]{6}$/);
+            passwords.add(value);
+          }
+          assert.equal(passwords.size, 400);
+          assert.equal(issued.getCell("A2").text, "001000");
+          assert.equal(
+            (await commit(batch, commitKey)).body.accounts_xlsx,
+            undefined,
+          );
+          const account = client();
+          const initial = issued.getCell("C2").text;
+          const first = await login(account, "001000", initial);
+          assert.equal(first.body.stage, "full");
+          assert.equal(first.body.user.uses_initial_password, true);
+          assert.equal((await account.get("/document-links")).status, 200);
+          const personal = "Kata sandi pribadi untuk pengujian";
+          assert.equal(
+            (
+              await account.post("/auth/change-password", {
+                current_password: initial,
+                password: personal,
+              })
+            ).status,
+            200,
+          );
+          const again = await send(
+            "academic",
+            await wb.xlsx.writeBuffer(),
+            "Ulang.xlsx",
+          );
+          assert.equal((await commit(again)).body.accounts_xlsx, undefined);
+          assert.equal(
+            (await login(account, "001000", personal)).body.user
+              .uses_initial_password,
+            false,
+          );
+          const periods = await db.query(
+            "SELECT total_days,attendance_percentage,average_score FROM student_metrics WHERE nis='001000' AND semester_id=$1",
+            [next],
+          );
+          assert.equal(periods.rows[0].total_days, 90);
+          assert.equal(Number(periods.rows[0].average_score), 0);
+          assert.ok(
+            Math.abs(Number(periods.rows[0].attendance_percentage) - 94.444) <
+              0.01,
+          );
+          const example = (
+            await db.query("SELECT id FROM students WHERE nis='001000'")
+          ).rows[0];
+          await db.query(
+            "INSERT INTO attendance_monthly(student_id,semester_id,month,total_days,hadir,izin,sakit,alpa) VALUES($1,$2,'2026-02-01',20,19,1,0,0)",
+            [example.id, next],
+          );
+          const update = new ExcelJS.Workbook();
+          await workbookTemplate(update, db, next);
+          update
+            .getWorksheet("Kehadiran Semester")
+            .addRow(["001000", 80, 2, 3, 5]);
+          const updated = await send(
+            "academic",
+            await update.xlsx.writeBuffer(),
+            "Rekap.xlsx",
+          );
+          assert.equal((await commit(updated)).status, 200);
+          const detail = (
+            await manager.get(
+              "/analytics/students/" + example.id + "?semester_id=" + next,
+            )
+          ).body;
+          assert.equal(detail.attendance_summary.total_days, 90);
+          assert.equal(detail.attendance_summary.hadir, 80);
+          assert.equal(detail.attendance.length, 0);
+          assert.equal(detail.subjects[0].score, 0);
+          await db.query(
+            "INSERT INTO subjects(code,name) VALUES('SEN','Seni')",
+          );
+          update.getWorksheet("Nilai Rapor").addRow(["001001", "SEN", 90]);
+          const elective = await send(
+            "academic",
+            await update.xlsx.writeBuffer(),
+            "Pilihan.xlsx",
+          );
+          assert.equal((await commit(elective)).status, 200);
+          const counts = await db.query(
+            "SELECT nis,subjects_recorded FROM student_metrics WHERE semester_id=$1 AND nis IN ('001000','001001') ORDER BY nis",
+            [next],
+          );
+          assert.deepEqual(
+            counts.rows.map((r) => r.subjects_recorded),
+            [1, 2],
+          );
+          const alumni = await send(
+            "alumni",
+            "nis,tahun_lulus,nama_lengkap,jenis_kelamin,nisn\n001000,2026,,,\n007999,2025,Alumni Arsip,P,",
+            "Alumni.csv",
+          );
+          assert.equal((await commit(alumni)).status, 200);
+          assert.equal(
+            (
+              await db.query(
+                "SELECT 1 FROM students WHERE nis IN ('001000','007999') AND status='graduated'",
+              )
+            ).rowCount,
+            2,
+          );
+          const pdf = await PDFDocument.create();
+          pdf.addPage();
+          const bytes = Buffer.from(await pdf.save());
+          for (const type of ["tka", "diploma"]) {
+            const path = "/document-uploads/" + type;
+            const preview = await manager.post(path + "/preview", {
+              names: ["00123.pdf", "909090.pdf"],
+            });
+            assert.equal(preview.body.data[0].version, "baru");
+            assert.ok(preview.body.data[1].error);
+            const saved = await manager.agent
+              .post("/api/v1" + path)
+              .set("Origin", config.origin)
+              .set("X-CSRF-Token", manager.csrf())
+              .field("version", preview.body.data[0].version)
+              .attach("file", bytes, "00123.pdf");
+            assert.equal(saved.status, 201, JSON.stringify(saved.body));
+            assert.equal(
+              (await student.get("/files/" + saved.body.id + "/url")).status,
+              200,
+            );
+          }
+        },
+      );
+      await t.test(
+        "Akun otomatis dari Data Master dan CSV siswa lama",
+        async () => {
+          const created = await manager.post("/students", {
+            nis: "004876",
+            name: "Siswa Manual",
+            gender: "P",
+          });
+          assert.equal(created.status, 201);
+          const first = created.body.initial_account;
+          assert.equal(first.nis, "004876");
+          assert.equal(
+            (await login(client(), first.nis, first.password)).body.stage,
+            "full",
+          );
+          const archived = await manager.post("/students", {
+            nis: "004877",
+            name: "Arsip",
+            gender: "P",
+            status: "graduated",
+            graduation_year: 2025,
+          });
+          assert.equal(archived.status, 201);
+          assert.equal(archived.body.initial_account, undefined);
+          async function uploadStudents(nis) {
+            const csv = [
+              "nis,nama_lengkap,nisn,jenis_kelamin,nama_orang_tua",
+              nis + ",Siswa CSV,,L,",
+            ].join("\n");
+            const response = await manager.agent
+              .post("/api/v1/imports/students")
+              .set("Origin", config.origin)
+              .set("X-CSRF-Token", manager.csrf())
+              .attach("file", Buffer.from(csv), "siswa.csv");
+            assert.equal(response.status, 201);
+            return response.body.id;
+          }
+          const batch = await uploadStudents("004878");
+          assert.equal((await commit(batch)).body.result.accounts_created, 1);
+          const hashBefore = (
+            await db.query(
+              "SELECT password_hash FROM users WHERE username='004878'",
+            )
+          ).rows[0].password_hash;
+          assert.equal(
+            (await commit(await uploadStudents("004878"))).body.accounts_xlsx,
+            undefined,
+          );
+          assert.equal(
+            (
+              await db.query(
+                "SELECT password_hash FROM users WHERE username='004878'",
+              )
+            ).rows[0].password_hash === hashBefore,
+            true,
+          );
+          await db.query(
+            "INSERT INTO users(username,name,role,password_hash) VALUES('004879','Guru uji','teacher',$1)",
+            [hash],
+          );
+          const conflict = await manager.get(
+            "/imports/" + (await uploadStudents("004879")),
+          );
+          assert.equal(conflict.body.batch.status, "invalid");
+          assert.match(conflict.body.data[0].errors[0].message, /004879/);
         },
       );
       await t.test("Logout dan penonaktifan akun mencabut sesi", async () => {

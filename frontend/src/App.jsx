@@ -9,6 +9,9 @@ import ParentDashboard from './pages/LiveParentDashboard';
 import LiveRecords from './pages/LiveRecords';
 import LiveDocuments from './pages/LiveDocuments';
 import DataManagement from './pages/LiveImports';
+import AdministrationHome from './pages/AdministrationHome';
+import AccountManagement from './pages/AccountManagement';
+import Administration from './pages/Administration';
 import Accounts from './pages/Accounts';
 
 function ProtectedRoute({ children, allowedRoles }) {
@@ -54,6 +57,11 @@ function AppRoutes() {
         <Route path="students" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><Overview monitoring /></ProtectedRoute>} />
         <Route path="students/:studentId" element={<ProtectedRoute allowedRoles={['management', 'teacher']}><StudentDetail /></ProtectedRoute>} />
         {/* Impor data hanya pengelola */}
+        <Route path="administration" element={<ProtectedRoute allowedRoles={['management']}><AdministrationHome /></ProtectedRoute>}>
+          <Route index element={<Navigate to="accounts" replace />} />
+          <Route path="accounts" element={<AccountManagement />} />
+          <Route path="master" element={<Administration />} />
+        </Route>
         <Route path="data-management" element={<ProtectedRoute allowedRoles={['management']}><DataManagement /></ProtectedRoute>} />
 
         {/* Route siswa (akun siswa: diakses oleh siswa & orang tua) */}

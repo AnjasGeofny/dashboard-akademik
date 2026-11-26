@@ -1,11 +1,7 @@
+import JSZip from "jszip";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
 import {
-  encrypt,
-  decrypt,
-  createTotp,
-  verifyTotp,
   same,
   hashPassword,
   verifyPassword,
@@ -18,18 +14,7 @@ import {
 } from "../src/modules/student-records/files.js";
 import ExcelJS from "exceljs";
 import sharp from "sharp";
-test("Argon2id, AES-GCM, dan TOTP tidak menerima replay", async () => {
-  const key = randomBytes(32),
-    secret = createTotp("pengelola");
-  const encrypted = encrypt(secret.secret.base32, key);
-  assert.equal(decrypt(encrypted, key), secret.secret.base32);
-  assert.throws(() => decrypt(encrypted, randomBytes(32)));
-  const now = Date.now(),
-    code = secret.generate({ timestamp: now }),
-    step = verifyTotp(secret.secret.base32, code, -1, now);
-  assert.ok(step);
-  assert.equal(verifyTotp(secret.secret.base32, code, step, now), null);
-  assert.equal(verifyTotp(secret.secret.base32, "abcdef", -1, now), null);
+test("Argon2id memeriksa kata sandi akun", async () => {
   const hash = await hashPassword("kata sandi pengujian panjang");
   assert.ok(await verifyPassword(hash, "kata sandi pengujian panjang"));
   assert.equal(await verifyPassword(hash, "salah"), false);
@@ -132,4 +117,35 @@ test("Batas spreadsheet menolak ekstraksi besar, terlalu banyak sheet dan baris"
     ),
     /10.000/,
   );
+});
+
+test("Workbook dengan prefiks SpreadsheetML membaca nilai dan NIS", async () => {
+  const wb = new ExcelJS.Workbook();
+  wb.addWorksheet("Data").addRows([
+    ["nis", "nilai"],
+    ["00123", 0],
+  ]);
+  const zip = await JSZip.loadAsync(await wb.xlsx.writeBuffer());
+  for (const name of [
+    "xl/workbook.xml",
+    "xl/sharedStrings.xml",
+    "xl/worksheets/sheet1.xml",
+  ]) {
+    const xml = await zip.file(name).async("string");
+    zip.file(
+      name,
+      xml
+        .replace(/<(\/?)([a-zA-Z]+)(?=[\s/>])/g, "<$1x:$2")
+        .replace(
+          'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',
+          'xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',
+        ),
+    );
+  }
+  const rows = await parseFile(
+    await zip.generateAsync({ type: "nodebuffer" }),
+    "Nilai.xlsx",
+    ["nis", "nilai"],
+  );
+  assert.deepEqual(rows[0].data, { nis: "00123", nilai: "0" });
 });

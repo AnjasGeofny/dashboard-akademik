@@ -2,7 +2,6 @@ import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { createTotp } from "../src/modules/auth/crypto.js";
 const origin = process.env.SMOKE_ORIGIN || "http://127.0.0.1:3010";
 if (!["127.0.0.1", "localhost"].includes(new URL(origin).hostname))
   throw new Error("Smoke ini hanya untuk layanan lokal dengan data sintetis.");
@@ -122,15 +121,6 @@ try {
     await fill("#login-username", username);
     await fill("#login-password", "Pengujian SIMONAKA 2026!");
     await click("Masuk");
-    if (username === "admin_uji") {
-      await until('!!document.querySelector("input[name=code]")');
-      await until('!!document.querySelector("code")');
-      const secret = await run('document.querySelector("code").textContent');
-      await fill("input[name=code]", createTotp(username, secret).generate());
-      await click("Verifikasi");
-      await until('document.body.innerText.includes("Simpan kode pemulihan")');
-      await click("Saya sudah menyimpan kode");
-    }
     await until('!!document.querySelector("#main-content")');
     await dimensions();
     if (username !== "00123") {
@@ -229,10 +219,8 @@ try {
       await until(
         'document.body.innerText.includes("Impor tersimpan di server")',
       );
-      await click("Akun dan keamanan");
-      await until(
-        'document.body.innerText.includes("Verifikasi untuk mengelola akun")',
-      );
+      await send("Page.navigate", { url: `${origin}/administration/accounts` });
+      await until('document.body.innerText.includes("Verifikasi identitas")');
       await dimensions();
     }
     const shot = await send("Page.captureScreenshot", { format: "png" });
