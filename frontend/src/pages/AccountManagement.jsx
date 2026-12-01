@@ -10,7 +10,6 @@ import {
   Search,
   Plus,
   Pencil,
-  UserCog,
   UserRoundCheck,
   UserRoundX,
   KeyRound,
@@ -26,7 +25,7 @@ function AccountEditor({
   submit,
   cancel,
 }) {
-  const [role, setRole] = useState(row?.role || category);
+  const role = row?.role || category;
   const [query, setQuery] = useState(""),
     [selected, setSelected] = useState(null);
   const selectStudent = mode !== "name" && role === "student";
@@ -46,40 +45,14 @@ function AccountEditor({
         else if (role === "student") {
           if (selected) submit({ role, student_id: selected.id });
         } else
-          submit(
-            mode === "role"
-              ? { role, student_id: null }
-              : { role, name: values.name, username: values.username },
-          );
+          submit({ role, name: values.name, username: values.username });
       }}
     >
       <h3 className="font-semibold">
         {mode === "create"
           ? "Buat akun " + optionLabels[role]
-          : mode === "name"
-            ? "Ubah nama " + row.username
-            : "Ubah peran " + row.username}
+          : "Ubah nama " + row.username}
       </h3>
-      {mode === "role" && (
-        <label className="block">
-          Peran
-          <select
-            className="field"
-            value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
-              setSelected(null);
-              setQuery("");
-            }}
-          >
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {optionLabels[r]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {(mode === "name" || (mode === "create" && !selectStudent)) && (
         <label className="block">
           Nama tampilan
@@ -230,17 +203,15 @@ export default function AccountManagement() {
       if (editor.mode === "create") {
         const r = await api("/users", { method: "POST", body });
         setTemporary(r.temporary_password);
-      } else if (editor.mode === "name")
+      } else
         await api("/users/" + editor.row.id, { method: "PATCH", body });
-      else
-        await api("/users/" + editor.row.id + "/role", { method: "PUT", body });
       setEditor(null);
       setNotice("Data akun disimpan.");
       result.reload();
     });
   }
   return (
-    <section className="space-y-5">
+    <section className="motion-panel space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-primary">
           Akun {optionLabels[category].toLowerCase()}
@@ -393,15 +364,6 @@ export default function AccountManagement() {
                     <Pencil size={16} />
                   </button>
                 )}
-                <button
-                  className="admin-action"
-                  title="Ubah peran"
-                  aria-label={`Ubah peran ${row.name}`}
-                  disabled={!verified || busy || row.id === user.id}
-                  onClick={() => openEditor("role", row)}
-                >
-                  <UserCog size={17} />
-                </button>
                 <button
                   className={`admin-action ${row.active ? "text-danger" : ""}`}
                   title={row.active ? "Nonaktifkan" : "Aktifkan"}

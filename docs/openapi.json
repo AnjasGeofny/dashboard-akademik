@@ -1369,7 +1369,6 @@
                             "maximum": 12
                           },
                           "homeroom_teacher": {
-                            "default": "",
                             "type": "string",
                             "maxLength": 200
                           },
@@ -1513,7 +1512,6 @@
                     "maximum": 12
                   },
                   "homeroom_teacher": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 200
                   },
@@ -1527,7 +1525,6 @@
                   "code",
                   "name",
                   "grade_level",
-                  "homeroom_teacher",
                   "active"
                 ],
                 "additionalProperties": false
@@ -1571,7 +1568,6 @@
                           "maximum": 12
                         },
                         "homeroom_teacher": {
-                          "default": "",
                           "type": "string",
                           "maxLength": 200
                         },
@@ -1715,7 +1711,6 @@
                           "maximum": 12
                         },
                         "homeroom_teacher": {
-                          "default": "",
                           "type": "string",
                           "maxLength": 200
                         },
@@ -1858,7 +1853,6 @@
                     "maximum": 12
                   },
                   "homeroom_teacher": {
-                    "default": "",
                     "type": "string",
                     "maxLength": 200
                   },
@@ -1872,7 +1866,6 @@
                   "code",
                   "name",
                   "grade_level",
-                  "homeroom_teacher",
                   "active"
                 ],
                 "additionalProperties": false
@@ -1916,7 +1909,6 @@
                           "maximum": 12
                         },
                         "homeroom_teacher": {
-                          "default": "",
                           "type": "string",
                           "maxLength": 200
                         },
@@ -5521,7 +5513,7 @@
                   },
                   "password": {
                     "type": "string",
-                    "minLength": 15,
+                    "minLength": 8,
                     "maxLength": 128
                   }
                 },
@@ -11978,147 +11970,6 @@
         }
       }
     },
-    "/users/{id}/role": {
-      "put": {
-        "summary": "Ubah peran, cabut seluruh sesi; wajib reautentikasi",
-        "x-roles": "management",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "role"
-                ],
-                "properties": {
-                  "role": {
-                    "enum": [
-                      "management",
-                      "teacher",
-                      "student"
-                    ]
-                  },
-                  "student_id": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "format": "uuid"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Berhasil",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Permintaan ditolak",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/audit-logs": {
       "get": {
         "summary": "Audit pengelola",
@@ -12270,6 +12121,38 @@
               "maximum": 100,
               "default": 50
             }
+          },
+          {
+            "name": "sheet",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Nama lembar akademik"
+          },
+          {
+            "name": "nis",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Sebagian atau seluruh NIS"
+          },
+          {
+            "name": "change",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "",
+                "auto",
+                "new",
+                "updated",
+                "unchanged",
+                "error"
+              ]
+            }
           }
         ],
         "responses": {
@@ -12342,6 +12225,29 @@
                       "type": "array",
                       "items": {
                         "type": "string"
+                      }
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "students": {
+                          "type": "integer"
+                        },
+                        "roster": {
+                          "type": "integer"
+                        },
+                        "grades": {
+                          "type": "integer"
+                        },
+                        "attendance": {
+                          "type": "integer"
+                        }
                       }
                     },
                     "data": {

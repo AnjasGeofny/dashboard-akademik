@@ -11,7 +11,6 @@ export const labels = {
   student_id: "Siswa",
   subject_id: "Mata pelajaran",
   grade_level: "Tingkat",
-  homeroom_teacher: "Wali kelas",
   active: "Aktif",
   locked: "Terkunci",
   nis: "NIS",

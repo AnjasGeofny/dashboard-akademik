@@ -620,7 +620,7 @@ test(
         );
       });
       await t.test(
-        "Autentikasi ulang, password sementara, dan perubahan peran mencabut sesi",
+        "Autentikasi ulang, reset kata sandi, dan peran akun tetap",
         async () => {
           await owner.query(
             "UPDATE sessions SET reauthenticated_at=now()-interval '6 minutes' WHERE csrf_token=$1",
@@ -673,8 +673,8 @@ test(
             .set("Origin", config.origin)
             .set("X-CSRF-Token", manager.csrf())
             .send({ role: "teacher", student_id: null });
-          assert.equal(changed.status, 200);
-          assert.equal((await secondStudent.get("/students")).status, 401);
+          assert.equal(changed.status, 404);
+          assert.equal((await secondStudent.get("/auth/me")).body.user.role, "student");
         },
       );
       await t.test(
@@ -737,10 +737,10 @@ test(
             )
           ).body;
           assert.equal(data.summary.status, null);
-          assert.equal(
-            data.series.find((s) => s.semester_id === next).average_score,
-            null,
-          );
+          assert.deepEqual(data.series.map((s) => s.semester_id), [semester]);
+          assert.deepEqual([...new Set(data.subject_series.map((s) => s.semester_id))], [semester]);
+          assert.deepEqual((await student.get("/semesters")).body.data.map((s) => s.id), [semester]);
+          assert.equal((await teacher.get("/semesters")).body.total, 2);
           await owner.query(
             "INSERT INTO attendance_monthly(student_id,semester_id,month,total_days,hadir,izin,sakit,alpa) VALUES($1,$2,'2025-07-01',20,19,1,0,0),($1,$2,'2025-08-01',10,8,0,1,1)",
             [s1, semester],
@@ -894,7 +894,14 @@ test(
           assert.equal(first.body.stage, "full");
           assert.equal(first.body.user.uses_initial_password, true);
           assert.equal((await account.get("/document-links")).status, 200);
-          const personal = "Kata sandi pribadi untuk pengujian";
+          const personal = randomBytes(4).toString("hex");
+          assert.equal(
+            (await account.post("/auth/change-password", {
+              current_password: initial,
+              password: personal.slice(0, 7),
+            })).status,
+            400,
+          );
           assert.equal(
             (
               await account.post("/auth/change-password", {

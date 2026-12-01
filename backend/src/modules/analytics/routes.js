@@ -119,10 +119,13 @@ export function analyticsRoutes(db) {
       "SELECT * FROM student_metrics WHERE student_id=$1 AND semester_id=$2",
       [student, semester],
     );
+    const semesterSource = req.user.role === "student"
+      ? "(SELECT s.* FROM semesters s JOIN enrollments e ON e.semester_id=s.id WHERE e.student_id=$1)"
+      : "semesters";
     const { rows: series } = await db.query(
       `SELECT s.id AS semester_id,s.name||' '||y.name AS label,m.class_name,m.average_score,m.attendance_percentage,
       coalesce(m.subjects_recorded,0)::int AS subjects_recorded,coalesce(m.subjects_expected,0)::int AS subjects_expected,m.status
-      FROM semesters s JOIN academic_years y ON y.id=s.academic_year_id
+      FROM ${semesterSource} s JOIN academic_years y ON y.id=s.academic_year_id
       LEFT JOIN student_metrics m ON m.semester_id=s.id AND m.student_id=$1 ORDER BY s.starts_on LIMIT 100`,
       [student],
     );
@@ -137,7 +140,7 @@ export function analyticsRoutes(db) {
     );
     const { rows: subjectSeries } = await db.query(
       `SELECT su.code,su.name,s.id AS semester_id,s.name||' '||y.name AS label,g.score
-      FROM semesters s JOIN academic_years y ON y.id=s.academic_year_id CROSS JOIN subjects su
+      FROM ${semesterSource} s JOIN academic_years y ON y.id=s.academic_year_id CROSS JOIN subjects su
       LEFT JOIN report_grades g ON g.semester_id=s.id AND g.subject_id=su.id AND g.student_id=$1
       WHERE su.id IN(SELECT subject_id FROM report_grades WHERE student_id=$1) ORDER BY su.code,s.starts_on LIMIT 2000`,
       [student],

@@ -91,7 +91,7 @@ for (const [route, fields] of Object.entries({
   },
   "change-password": {
     current_password: { type: "string" },
-    password: { type: "string", minLength: 15, maxLength: 128 },
+    password: { type: "string", minLength: 8, maxLength: 128 },
   },
   reauthenticate: { password: { type: "string", minLength: 1, maxLength: 128 } },
   logout: {},
@@ -186,7 +186,11 @@ paths["/imports/{id}"] = {
     "Pratinjau batch, result dan baris bernomor",
     "management",
     null,
-    [pathId, ...pagination],
+    [pathId, ...pagination,
+      { name: "sheet", in: "query", schema: { type: "string" }, description: "Nama lembar akademik" },
+      { name: "nis", in: "query", schema: { type: "string", maxLength: 100 }, description: "Sebagian atau seluruh NIS" },
+      { name: "change", in: "query", schema: { type: "string", enum: ["", "auto", "new", "updated", "unchanged", "error"] } },
+    ],
   ),
 };
 paths["/imports/{id}/errors"] = {
@@ -501,21 +505,6 @@ paths["/users/{id}/reset-password"] = {
     "Reset kata sandi akun guru/siswa",
     "management",
     { type: "object" },
-    [pathId],
-  ),
-};
-paths["/users/{id}/role"] = {
-  put: operation(
-    "Ubah peran, cabut seluruh sesi; wajib reautentikasi",
-    "management",
-    {
-      type: "object",
-      required: ["role"],
-      properties: {
-        role: { enum: ["management", "teacher", "student"] },
-        student_id: { type: ["string", "null"], format: "uuid" },
-      },
-    },
     [pathId],
   ),
 };

@@ -117,12 +117,12 @@ export default function Login() {
                   />
                 </label>
                 <label className="block text-sm">
-                  Kata sandi baru (15–128 karakter)
+                  Kata sandi baru (8–128 karakter)
                   <input
                     name="password"
                     type="password"
                     required
-                    minLength={15}
+                    minLength={8}
                     maxLength={128}
                     autoComplete="new-password"
                     className="field"

@@ -289,6 +289,8 @@ export function documentResponses(paths) {
     object({
       batch,
       columns: array(string),
+      status: string,
+      summary: object({ total: integer, students: integer, roster: integer, grades: integer, attendance: integer }),
       data: array(
         object({
           row_number: integer,

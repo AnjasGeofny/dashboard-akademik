@@ -252,7 +252,7 @@ function DashboardContent({ data, semester }) {
 }
 export default function LiveParentDashboard() {
   const { user } = useAuth(),
-    { filters } = useFilters();
+    { filters, loading, error, refresh } = useFilters();
   const result = useApi(
     filters.semester
       ? `/analytics/students/${user.student_id}?semester_id=${filters.semester}`
@@ -271,7 +271,12 @@ export default function LiveParentDashboard() {
           </Link>
         </aside>
       )}
-      <ApiState {...result} retry={result.reload}>
+      <ApiState loading={loading || result.loading} error={error || result.error} retry={error ? refresh : result.reload}>
+        {!filters.semester && (
+          <p className="py-8 text-center text-sm text-text-secondary">
+            Belum ada penempatan kelas untuk akun Anda.
+          </p>
+        )}
         {result.data && (
           <DashboardContent data={result.data} semester={filters.semester} />
         )}

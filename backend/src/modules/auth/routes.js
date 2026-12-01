@@ -13,7 +13,7 @@ import {
   reauthWindowMs,
   securityEvent,
 } from "../../middleware/security.js";
-const password = z.string().min(15).max(128);
+const password = z.string().min(8).max(128);
 const credentials = z
   .object({
     username: z.string().trim().min(1).max(100),

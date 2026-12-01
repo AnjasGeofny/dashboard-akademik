@@ -21,7 +21,6 @@ const fields = {
     ["code"],
     ["name"],
     ["grade_level", "number"],
-    ["homeroom_teacher", "optional"],
     ["active", "boolean"],
   ],
   subjects: [["code"], ["name"], ["category"], ["active", "boolean"]],
@@ -86,7 +85,7 @@ export default function Administration() {
     refresh();
   }
   return (
-    <section className="space-y-4">
+    <section className="motion-panel space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-primary">
           {titles[resource]}

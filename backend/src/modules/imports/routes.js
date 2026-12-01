@@ -229,11 +229,27 @@ export function importRoutes(db, config) {
       [batchId, req.user.id],
     );
     if (!batch) fail(404, "NOT_FOUND", "Impor tidak ditemukan.");
+    const { sheet = "", nis = "", change = "" } = req.query;
+    if (typeof nis !== "string" || nis.length > 100 ||
+        (sheet !== "" && (batch.kind !== "academic" || !Object.hasOwn(academicSheets, sheet))) ||
+        !["", "auto", "new", "updated", "unchanged", "error"].includes(change))
+      fail(400, "FILTER", "Filter pratinjau tidak valid.");
+    const status = change === "auto" ? (batch.status === "invalid" ? "error" : "") : change;
+    const filter = `batch_id=$1 AND ($2='' OR data->>'sheet'=$2)
+      AND ($3='' OR strpos(data->>'nis',$3)>0) AND ($4='' OR change=$4)`;
+    const args = [batchId, sheet, nis.trim(), status];
+    const { rows: [summary] } = await db.query(
+      `SELECT count(*) FILTER (WHERE ${filter})::int AS total,
+        count(DISTINCT nullif(data->>'nis',''))::int AS students,
+        count(*) FILTER (WHERE data->>'sheet'='Siswa dan Kelas')::int AS roster,
+        count(*) FILTER (WHERE data->>'sheet'='Nilai Rapor')::int AS grades,
+        count(*) FILTER (WHERE data->>'sheet'='Kehadiran Semester')::int AS attendance
+       FROM import_rows WHERE batch_id=$1`, args);
     const { rows } = await db.query(
-      "SELECT row_number,data,errors,change FROM import_rows WHERE batch_id=$1 ORDER BY row_number LIMIT $2 OFFSET $3",
-      [batchId, limit, (page - 1) * limit],
+      `SELECT row_number,data,errors,change FROM import_rows WHERE ${filter} ORDER BY row_number LIMIT $5 OFFSET $6`,
+      [...args, limit, (page - 1) * limit],
     );
-    res.json({ batch, columns: templates[batch.kind].columns, data: rows, page, limit });
+    res.json({ batch, columns: sheet ? academicSheets[sheet] : templates[batch.kind].columns, data: rows, page, limit, summary, status });
   });
   r.get("/:id/errors", async (req, res) => {
     const batchId = id.parse(req.params.id);

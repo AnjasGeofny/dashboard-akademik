@@ -9,10 +9,11 @@ import {
 } from "lucide-react";
 import { useFilters } from "../context/FilterContext";
 import useApi from "../hooks/useApi";
+import StudentPageHeader from "../components/StudentPageHeader";
 import PeriodPicker from "../components/PeriodPicker";
 import ApiState from "../components/ApiState";
 import KPICard from "../components/cards/KPICard";
-import ClassPicker from "../components/ClassPicker";
+import ClassDirectory from "../components/ClassDirectory";
 import AcademicStudentTable from "../components/AcademicStudentTable";
 import ChartContainer from "../components/charts/ChartContainer";
 import ClassMonitoringChart from "../components/charts/ClassMonitoringChart";
@@ -41,38 +42,40 @@ function OverviewContent({ monitoring }) {
   const query = `semester_id=${filters.semester}&class_id=${selectedClass?.class_id || ""}&search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`;
   return (
     <div className="space-y-6">
+      {monitoring ? (
+        <StudentPageHeader monitoring><PeriodPicker compact /></StudentPageHeader>
+      ) : (
       <section
         aria-label="Ringkasan dan periode laporan"
         className="flex flex-col gap-5 border-b border-border pb-6 xl:flex-row xl:items-end xl:justify-between"
       >
         <div>
           <h1
-            className={`${monitoring ? "text-2xl" : "text-2xl sm:text-3xl"} font-semibold tracking-tight text-primary`}
+            className="text-2xl sm:text-3xl font-semibold tracking-tight text-primary"
           >
-            {monitoring ? "Monitoring siswa" : "Ringkasan akademik"}
+            Ringkasan akademik
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-text-secondary">
-            {monitoring
-              ? "Pilih kelas untuk meninjau nilai, kehadiran, dan status setiap siswa."
-              : "Jumlah siswa per kelas dan status monitoring per semester."}
+            Jumlah siswa per kelas dan status monitoring per semester.
           </p>
         </div>
         <PeriodPicker compact />
       </section>
+      )}
       {filters.semester && (
         <ApiState {...overview} retry={overview.reload}>
           {summary &&
             (monitoring ? (
               <>
                 {!selectedClass ? (
-                  <ClassPicker
-                    grouped
+                  <ClassDirectory
+                    key={filters.semester}
                     classes={overview.data.classes}
                     onSelect={setClass}
                   />
                 ) : (
                   <>
-                    <div className="bg-card rounded-xl border border-border p-4 space-y-4">
+                    <div className="motion-panel bg-card rounded-xl border border-border p-4 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-primary">
                           Kelas {selectedClass.label}

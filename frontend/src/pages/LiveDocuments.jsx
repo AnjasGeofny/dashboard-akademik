@@ -18,7 +18,7 @@ import useApi from "../hooks/useApi";
 import { api } from "../services/api";
 import { driveFileId } from "../utils/drive";
 import ApiState from "../components/ApiState";
-import ClassPicker from "../components/ClassPicker";
+import ClassDirectory from "../components/ClassDirectory";
 import PeriodPicker from "../components/PeriodPicker";
 import RecordPagination from "../components/RecordPagination";
 import StudentAvatar from "../components/cards/StudentAvatar";
@@ -400,7 +400,7 @@ function StaffDocuments({ mode, semester }) {
     <ApiState {...groups} retry={groups.reload}>
       {groups.data &&
         (mode === "active" ? (
-          <ClassPicker grouped classes={groups.data.data} onSelect={setGroup} />
+          <ClassDirectory key={semester} classes={groups.data.data} onSelect={setGroup} />
         ) : (
           <section
             aria-label="Pilih angkatan alumni"
@@ -445,18 +445,30 @@ export default function LiveDocuments() {
   const staff = user.role !== "student";
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl bg-primary p-6 text-white sm:p-8">
-        <FolderOpen size={28} className="mb-3 text-accent" />
-        <h1 className="text-2xl font-semibold">Dokumen Akademik</h1>
-        <p className="mt-2 text-sm text-white/80">
-          Akses dan unduh E-Ijazah serta hasil TKA {staff ? "siswa" : "Anda"}.
-        </p>
-      </section>
-      {staff ? (
-        <>
+      <header className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-col xl:flex-row xl:items-stretch">
+          <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-5 sm:gap-4 sm:px-6 sm:py-6">
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary sm:size-14">
+              <FolderOpen size={27} strokeWidth={1.75} />
+            </span>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">Dokumen Akademik</h1>
+              <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+                Akses dan unduh E-Ijazah serta hasil TKA {staff ? "siswa" : "Anda"}.
+              </p>
+            </div>
+          </div>
+          {staff && mode === "active" && (
+            <div className="grid items-center border-t border-border-light bg-primary-50/40 px-4 py-3 sm:px-6 xl:border-l xl:border-t-0">
+              <PeriodPicker compact />
+            </div>
+          )}
+        </div>
+        {staff && (
           <div
-            aria-label="Kategori dokumen"
-            className="flex gap-1 rounded-xl border border-border bg-card p-1"
+            role="group"
+            aria-label="Kelompok siswa"
+            className="flex gap-2 border-t border-border-light px-3 sm:gap-4 sm:px-5"
           >
             {[
               ["active", "Siswa Aktif", Users],
@@ -466,20 +478,21 @@ export default function LiveDocuments() {
                 key={id}
                 aria-pressed={mode === id}
                 onClick={() => setMode(id)}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold sm:text-sm ${mode === id ? "bg-primary text-white" : "text-text-secondary hover:text-primary"}`}
+                className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 border-b-[3px] px-3 pt-1 text-sm font-medium focus-visible:-outline-offset-4 sm:flex-none ${mode === id ? "border-accent text-primary" : "border-transparent text-text-secondary hover:bg-primary-50/40 hover:text-primary"}`}
               >
-                <Icon size={16} />
+                <Icon size={17} aria-hidden="true" />
                 {label}
               </button>
             ))}
           </div>
-          {mode === "active" && <PeriodPicker compact />}
+        )}
+      </header>
+      {staff ? (
           <StaffDocuments
             key={`${mode}:${filters.semester}`}
             mode={mode}
             semester={filters.semester}
           />
-        </>
       ) : (
         <StudentDocuments studentId={user.student_id} />
       )}

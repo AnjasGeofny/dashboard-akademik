@@ -132,8 +132,14 @@ function ImportPanel() {
     [commitKey, setCommitKey] = useState("");
   const input = useRef(null),
     pending = useRef(false);
+  const [view, setView] = useState({ change: "auto", sheet: "", nis: "" });
+  const query = new URLSearchParams({ ...view, page, limit: 10 });
+  function filter(next) {
+    setView((previous) => ({ ...previous, ...next }));
+    setPage(1);
+  }
   const definitions = useApi("/imports/templates"),
-    result = useApi(batch ? `/imports/${batch}?page=${page}&limit=10` : null),
+    result = useApi(batch ? `/imports/${batch}?${query}` : null),
     history = useApi(`/imports?page=${historyPage}&limit=10`);
   const definition = definitions.data?.data.find((t) => t.id === kind);
   const columns = definition?.columns || result.data?.columns || [];
@@ -180,6 +186,7 @@ function ImportPanel() {
       body.append("file", file);
       const data = await api(`/imports/${kind}`, { method: "POST", body });
       setBatch(data.id);
+      setView({ change: "auto", sheet: "", nis: "" });
       setPage(1);
       setCommitKey(crypto.randomUUID());
       setStep(2);
@@ -251,7 +258,7 @@ function ImportPanel() {
         </p>
       )}
       {currentStep === 0 && (
-        <div className="space-y-4">
+        <div className="motion-panel space-y-4">
           <div>
             <h2 className="text-sm font-semibold">
               Pilih Jenis Data yang Akan Diimpor
@@ -358,7 +365,7 @@ function ImportPanel() {
         </div>
       )}
       {currentStep === 1 && (
-        <div className="space-y-4">
+        <div className="motion-panel space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
               className="btn-secondary gap-2 text-xs"
@@ -464,7 +471,7 @@ function ImportPanel() {
           {stage && (
             <div className="space-y-4">
               {currentStep === 3 ? (
-                <div className="rounded-xl border border-border bg-card px-5 py-10 text-center">
+                <div className="motion-panel rounded-xl border border-border bg-card px-5 py-10 text-center">
                   <CheckCircle2
                     size={44}
                     className="mx-auto mb-4 text-success"
@@ -529,7 +536,7 @@ function ImportPanel() {
                       <Eye size={16} className="text-primary" />
                       Pratinjau {names[stage.kind]}
                     </h2>
-                    {selected && (
+                    {selected && stage.status !== "invalid" && (
                       <button
                         className="btn-secondary gap-2 text-xs"
                         disabled={busy}
@@ -555,29 +562,57 @@ function ImportPanel() {
                   </p>
                 </>
               )}
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {currentStep === 2 && stage.kind === "academic" && (
+                <p className="text-sm font-medium text-primary">
+                  {stage.result?.period} · {result.data.summary.students} NIS unik · {result.data.summary.grades} nilai rapor · {result.data.summary.attendance} rekap kehadiran
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {["new", "updated", "unchanged", "error"].map((key) => (
-                  <div
+                  <button
                     key={key}
-                    className="rounded-xl border border-border bg-card p-4"
+                    disabled={currentStep !== 2}
+                    aria-pressed={result.data.status === key}
+                    onClick={() => filter({ change: result.data.status === key ? "" : key })}
+                    className="rounded-xl border border-border bg-card p-4 text-left aria-pressed:border-primary aria-pressed:bg-primary-50"
                   >
-                    <dt className="text-xs text-text-secondary">
+                    <span className="block text-xs text-text-secondary">
                       {statusLabels[key]}
-                    </dt>
-                    <dd
-                      className={`mt-1 text-xl font-semibold ${key === "error" && stage.result?.error ? "text-danger" : "text-primary"}`}
+                    </span>
+                    <span
+                      className={`mt-1 block text-xl font-semibold ${key === "error" && stage.result?.error ? "text-danger" : "text-primary"}`}
                     >
                       {stage.result?.[key] || 0}
-                    </dd>
-                  </div>
+                    </span>
+                  </button>
                 ))}
-              </dl>
+              </div>
               {currentStep === 2 && (
                 <>
                   <div className="overflow-hidden rounded-xl border border-border bg-card">
-                    <h3 className="border-b border-border-light px-5 py-4 text-xs font-semibold">
+                    <div className="space-y-3 border-b border-border-light px-5 py-4">
+                      {stage.kind === "academic" && (
+                        <div role="group" aria-label="Lembar Excel" className="flex flex-wrap gap-2">
+                          {[["", "Semua lembar", getImportRowCount(stage.result)], ["Siswa dan Kelas", "Siswa dan Kelas", result.data.summary.roster], ["Nilai Rapor", "Nilai Rapor", result.data.summary.grades], ["Kehadiran Semester", "Kehadiran Semester", result.data.summary.attendance]].map(([sheet, label, count]) =>
+                            <button key={sheet} aria-pressed={view.sheet === sheet} className="btn-secondary aria-pressed:bg-primary aria-pressed:text-white" onClick={() => filter({ sheet })}>{label} ({count})</button>
+                          )}
+                        </div>
+                      )}
+                      {columns.includes("nis") && <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+                        event.preventDefault();
+                        filter({ nis: new FormData(event.currentTarget).get("nis").trim() });
+                      }}>
+                        <label className="text-sm">Cari NIS<input className="field" type="search" name="nis" maxLength={100} defaultValue={view.nis} /></label>
+                        <button className="btn-secondary">Cari</button>
+                      </form>}
+                      <p className="text-sm">{result.data.summary.total} baris cocok · {statusLabels[result.data.status] || "Semua status"}</p>
+                      {(view.nis || view.sheet || result.data.status) && <button className="btn-secondary" onClick={() => filter({ sheet: "", nis: "", change: "" })}>Hapus filter</button>}
+                    </div>
+                    <details className="px-5 py-3 text-xs">
+                      <summary className="cursor-pointer font-semibold">
                       Pratinjau data ({getImportRowCount(stage.result)} baris){" "}
                       {stage.result?.period}
+                      </summary>
                       {stage.result?.subjectCounts &&
                         Object.keys(stage.result.subjectCounts).length > 0 && (
                           <details className="mt-2">
@@ -593,7 +628,7 @@ function ImportPanel() {
                             </ul>
                           </details>
                         )}
-                    </h3>
+                    </details>
                     <div
                       className="overflow-x-auto"
                       tabIndex={0}
@@ -604,7 +639,7 @@ function ImportPanel() {
                         <thead>
                           <tr>
                             <th>Baris</th>
-                            {columns.map((c) => (
+                            {result.data.columns.map((c) => (
                               <th key={c}>{c}</th>
                             ))}
                             <th>Perubahan</th>
@@ -619,7 +654,7 @@ function ImportPanel() {
                                   ? row.data.sheet + " · " + row.data.baris
                                   : row.row_number}
                               </td>
-                              {columns.map((c) => (
+                              {result.data.columns.map((c) => (
                                 <td key={c}>
                                   {row.data[c] === null ||
                                   row.data[c] === "" ? (
@@ -643,13 +678,14 @@ function ImportPanel() {
                     <div className="p-4">
                       <RecordPagination
                         page={page}
-                        total={getImportRowCount(stage.result)}
+                        total={result.data.summary.total}
                         limit={10}
                         onPage={setPage}
                       />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3">
+                    {stage.status === "invalid" && selected && <button className="btn-primary" onClick={() => { setFile(null); setStep(1); setError(""); }}>Unggah berkas perbaikan</button>}
                     <button
                       className="btn-secondary text-xs"
                       disabled={busy}
@@ -666,7 +702,7 @@ function ImportPanel() {
                         Unduh laporan kesalahan
                       </a>
                     )}
-                    <button
+                    {stage.status === "ready" && <div className="flex flex-wrap items-center gap-3"><span className="text-sm">{stage.result.new} baris baru · {stage.result.updated} diperbarui</span><button
                       className="btn-primary gap-2 text-xs"
                       disabled={
                         busy ||
@@ -677,7 +713,7 @@ function ImportPanel() {
                     >
                       <Upload size={15} />
                       {busy ? "Menyimpan…" : "Konfirmasi simpan seluruh data"}
-                    </button>
+                    </button></div>}
                   </div>
                   <p className="text-xs text-text-secondary">
                     Pratinjau berlaku sampai{" "}
@@ -724,6 +760,7 @@ function ImportPanel() {
                     : (r) => {
                         setAccountFile(null);
                         setBatch(r.id);
+                        setView({ change: "auto", sheet: "", nis: "" });
                         setKind(r.kind);
                         setFile(null);
                         setPage(1);

@@ -18,7 +18,7 @@ Untuk peningkatan dari versi dengan Authenticator, hentikan proses web versi lam
 
 ## Akun dan pemulihan
 
-Pengelola mengonfirmasi kata sandi sebelum membuat atau mengubah akun. Verifikasi berlaku lima menit. Saat waktunya habis, masukkan kata sandi kembali untuk melanjutkan formulir. Perubahan kata sandi, perubahan peran, dan penonaktifan akun mencabut sesi akun tersebut.
+Pengelola mengonfirmasi kata sandi sebelum membuat atau mengubah akun. Verifikasi berlaku lima menit. Saat waktunya habis, masukkan kata sandi kembali untuk melanjutkan formulir. Perubahan kata sandi dan penonaktifan akun mencabut sesi akun tersebut.
 
 Untuk memulihkan akun pengelola, operator memverifikasi identitas melalui sekolah, mencatat nomor tiket, lalu menjalankan perintah berikut.
 

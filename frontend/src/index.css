@@ -242,6 +242,27 @@ body {
   animation: achvPop 0.25s ease-out;
 }
 
+@keyframes panel-enter {
+  from { opacity: 0.65; translate: 0 3px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a, input, select, textarea, summary, tbody tr) {
+    transition-property: background-color, border-color, color, box-shadow, opacity, scale, rotate, translate, transform;
+    transition-duration: 140ms;
+    transition-timing-function: ease-out;
+  }
+  :where(button:enabled, a.btn-primary, a.btn-secondary):active {
+    scale: 0.98;
+  }
+  :where(.motion-panel, #main-content > :first-child, .login-bg > section,
+    form, [role="alert"], [role="status"], [role="menu"], [role="dialog"],
+    table tbody, details[open] > :not(summary), nav[aria-label="Menu akun"]) {
+    animation: panel-enter 175ms ease-out;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

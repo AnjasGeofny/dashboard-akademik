@@ -157,7 +157,7 @@ D3 mengatur tampilan dan interaksi. Data kosong tetap `null`; `.defined(...)` me
 
 | Area | Rencana yang diterapkan |
 | --- | --- |
-| Kata sandi | Argon2id, minimum 15 dan maksimum 128 karakter; parameter awal 19 MiB, dua iterasi, parallelism satu |
+| Kata sandi | Argon2id, minimum 8 dan maksimum 128 karakter; parameter awal 19 MiB, dua iterasi, parallelism satu |
 | Akun baru | Tidak ada registrasi publik; password sementara acak, maksimal 24 jam, wajib diganti |
 | Cookie produksi | `__Host-simonaka_session`, HttpOnly, Secure, SameSite=Lax, Path=/, tanpa Domain |
 | Sesi | PostgreSQL; idle 30 menit, umur maksimum delapan jam; bukan token di localStorage |

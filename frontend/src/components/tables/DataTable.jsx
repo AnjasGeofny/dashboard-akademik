@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function DataTable({
   columns,
@@ -57,6 +57,9 @@ export default function DataTable({
     ? page
     : Math.min(currentPage, Math.max(1, totalPages));
   const selectedSort = onSort ? sort : sortConfig;
+  const firstVisible = Math.max(1, Math.min(activePage - 1, totalPages - 2));
+  const visiblePages = Array.from({ length: Math.min(3, totalPages) }, (_, i) => firstVisible + i);
+  const goToPage = onPage || setCurrentPage;
   const paginatedData = onPage
     ? data
     : sortedData.slice(
@@ -154,28 +157,33 @@ export default function DataTable({
         </table>
       </div>
       {totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border-light text-sm">
+        <div className="flex flex-col items-start gap-2 border-t border-border-light px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-text-muted text-xs">
             Menampilkan {(activePage - 1) * rowsPerPage + 1}-
             {Math.min(activePage * rowsPerPage, rowCount)} dari {rowCount}
           </span>
-          <div className="flex max-w-full flex-wrap gap-1">
-            {Array.from({ length: totalPages }, (_, i) => (
+          <nav aria-label="Navigasi halaman tabel" className="flex items-center gap-1 text-xs text-primary">
+            <button type="button" aria-label="Halaman sebelumnya" className="btn-secondary w-11 px-0 disabled:opacity-40" disabled={activePage <= 1} onClick={() => goToPage(activePage - 1)}>
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            {firstVisible > 1 && <span aria-hidden="true" className="text-text-muted">…</span>}
+            {visiblePages.map((number) => (
               <button
-                key={i}
-                onClick={() => (onPage || setCurrentPage)(i + 1)}
-                aria-label={`Halaman ${i + 1}`}
-                aria-current={activePage === i + 1 ? "page" : undefined}
-                className={`inline-flex h-11 min-w-11 items-center justify-center rounded px-3 text-xs font-medium transition-colors ${
-                  activePage === i + 1
-                    ? "bg-primary text-white"
-                    : "text-text-secondary hover:bg-primary-50"
-                }`}
+                key={number}
+                type="button"
+                aria-label={`Halaman ${number} dari ${totalPages}`}
+                aria-current={activePage === number ? "page" : undefined}
+                onClick={() => goToPage(number)}
+                className="inline-flex h-11 min-w-9 items-center justify-center rounded-lg px-2 font-medium hover:bg-primary-50 aria-[current=page]:bg-primary aria-[current=page]:text-white"
               >
-                {i + 1}
+                {number}
               </button>
             ))}
-          </div>
+            {firstVisible + visiblePages.length - 1 < totalPages && <span aria-hidden="true" className="text-text-muted">…</span>}
+            <button type="button" aria-label="Halaman berikutnya" className="btn-secondary w-11 px-0 disabled:opacity-40" disabled={activePage >= totalPages} onClick={() => goToPage(activePage + 1)}>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </nav>
         </div>
       )}
     </div>

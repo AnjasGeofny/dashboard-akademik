@@ -34,7 +34,7 @@ export const models = {
         code: text,
         name: text,
         grade_level: z.number().int().min(10).max(12),
-        homeroom_teacher: optionalText,
+        homeroom_teacher: z.string().trim().max(200).optional(),
         active: z.boolean().default(true),
       })
       .strict(),

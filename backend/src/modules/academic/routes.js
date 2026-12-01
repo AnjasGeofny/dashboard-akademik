@@ -49,6 +49,12 @@ export function academicRoutes(db) {
       const { page, limit, search } = pageQuery(req.query),
         values = [];
       const where = [];
+      if (req.user.role === "student" && ["academic_years", "semesters"].includes(table)) {
+        values.push(req.user.student_id);
+        where.push(table === "semesters"
+          ? "id IN (SELECT semester_id FROM enrollments WHERE student_id=$1)"
+          : "id IN (SELECT s.academic_year_id FROM semesters s JOIN enrollments e ON e.semester_id=s.id WHERE e.student_id=$1)");
+      }
       if (
         req.user.role === "student" &&
         ["students", "enrollments"].includes(table)
@@ -326,54 +332,6 @@ export function academicRoutes(db) {
       );
     });
     res.json({ message: "Status akun diperbarui." });
-  });
-  router.put("/users/:id/role", management, recentAuth, async (req, res) => {
-    const rowId = id.parse(req.params.id),
-      data = z
-        .object({
-          role: z.enum(["management", "teacher", "student"]),
-          student_id: id.nullable().default(null),
-        })
-        .strict()
-        .parse(req.body);
-    if (rowId === req.user.id)
-      fail(400, "SELF_ROLE", "Peran akun sendiri tidak dapat diubah.");
-    await transaction(db, async (c) => {
-      const {
-        rows: [before],
-      } = await c.query(
-        "SELECT id,username,role,student_id FROM users WHERE id=$1 FOR UPDATE",
-        [rowId],
-      );
-      if (!before) fail(404, "NOT_FOUND", "Akun tidak ditemukan.");
-      let username = before.username;
-      if (data.role === "student") {
-        const {
-          rows: [student],
-        } = await c.query("SELECT nis FROM students WHERE id=$1", [
-          data.student_id,
-        ]);
-        if (!student)
-          fail(400, "STUDENT_REQUIRED", "Pilih siswa untuk akun ini.");
-        username = student.nis;
-      } else if (data.student_id)
-        fail(400, "INVALID_ROLE", "Akun staf tidak dihubungkan ke siswa.");
-      await c.query(
-        "UPDATE users SET role=$1,student_id=$2,username=$3,auth_version=auth_version+1 WHERE id=$4",
-        [data.role, data.student_id, username, rowId],
-      );
-      await c.query("DELETE FROM sessions WHERE user_id=$1", [rowId]);
-      await audit(
-        c,
-        req.user.id,
-        "role_changed",
-        "users",
-        rowId,
-        { before, after: data },
-        true,
-      );
-    });
-    res.json({ message: "Peran diubah dan seluruh sesi akun dicabut." });
   });
   router.post(
     "/users/:id/reset-password",

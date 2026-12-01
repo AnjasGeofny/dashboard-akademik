@@ -14,6 +14,8 @@ import {
   Plus,
   UserSearch,
 } from "lucide-react";
+import StudentPageHeader from "../components/StudentPageHeader";
+import PeriodPicker from "../components/PeriodPicker";
 import AchievementStudentPicker from "../components/AchievementStudentPicker";
 import AchievementCards from "../components/AchievementCards";
 import RecordPagination from "../components/RecordPagination";
@@ -240,23 +242,14 @@ function StudentRecords({ student, documents, onBack }) {
         <h2 className="text-lg font-semibold">{student.name || "Data saya"}</h2>
       ) : (
         <>
-          <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-primary">
-                Prestasi siswa
-              </h1>
-              <p className="mt-2 max-w-xl text-xs leading-relaxed text-text-secondary">
-                Lihat prestasi akademik, non-akademik, dan ekstrakurikuler yang
-                diikuti siswa, termasuk kegiatan keagamaan.
-              </p>
-            </div>
+          <StudentPageHeader>
             <div className="shrink-0 text-center">
               <p className="text-xl font-bold text-primary">
                 {summary.data?.summary.total ?? "—"}
               </p>
               <p className="text-xs text-text-secondary">Total prestasi</p>
             </div>
-          </header>
+          </StudentPageHeader>
           <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">
               <StudentAvatar student={person} size="lg" />
@@ -464,18 +457,10 @@ export default function LiveRecords({ documents = false }) {
     );
   return (
     <div className="space-y-6">
-      {(documents || !student) && (
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight text-primary">
-            {documents ? "Dokumen siswa" : "Prestasi siswa"}
-          </h1>
-          {!documents && (
-            <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-              Lihat prestasi akademik, non-akademik, dan ekstrakurikuler yang
-              diikuti siswa, termasuk kegiatan keagamaan.
-            </p>
-          )}
-        </header>
+      {documents ? (
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Dokumen siswa</h1>
+      ) : !student && (
+        <StudentPageHeader><PeriodPicker compact /></StudentPageHeader>
       )}
       {student ? (
         <>

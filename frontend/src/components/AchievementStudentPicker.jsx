@@ -3,10 +3,9 @@ import { ArrowLeft, Search, ChevronRight } from "lucide-react";
 import { useFilters } from "../context/FilterContext";
 import useApi from "../hooks/useApi";
 import ApiState from "./ApiState";
-import ClassPicker from "./ClassPicker";
+import ClassDirectory from "./ClassDirectory";
 import StudentAvatar from "./cards/StudentAvatar";
 import RecordPagination from "./RecordPagination";
-import PeriodPicker from "./PeriodPicker";
 export default function AchievementStudentPicker({
   onSelect,
   selectedClass,
@@ -15,7 +14,6 @@ export default function AchievementStudentPicker({
   const { filters } = useFilters();
   return (
     <div className="space-y-5">
-      <PeriodPicker compact />
       <PickerContent
         key={`${filters.semester}:${selectedClass?.class_id}`}
         onSelect={onSelect}
@@ -46,8 +44,7 @@ function PickerContent({ onSelect, selectedClass, onClass }) {
     return (
       <ApiState {...classes} retry={classes.reload}>
         {classes.data && (
-          <ClassPicker
-            grouped
+          <ClassDirectory
             classes={classes.data.classes}
             onSelect={(c) => onClass({ ...c, semester: filters.semester })}
           />
@@ -57,7 +54,7 @@ function PickerContent({ onSelect, selectedClass, onClass }) {
   return (
     <section
       aria-label="Cari siswa"
-      className="space-y-4 rounded-xl border border-border bg-card p-5"
+      className="motion-panel space-y-4 rounded-xl border border-border bg-card p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="flex-1 min-w-0 text-xs font-medium text-text-secondary">
