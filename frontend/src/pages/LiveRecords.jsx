@@ -460,7 +460,7 @@ export default function LiveRecords({ documents = false }) {
       {documents ? (
         <h1 className="text-2xl font-semibold tracking-tight text-primary">Dokumen siswa</h1>
       ) : !student && (
-        <StudentPageHeader><PeriodPicker compact /></StudentPageHeader>
+        <StudentPageHeader><PeriodPicker /></StudentPageHeader>
       )}
       {student ? (
         <>

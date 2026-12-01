@@ -445,8 +445,8 @@ export default function LiveDocuments() {
   const staff = user.role !== "student";
   return (
     <div className="space-y-6">
-      <header className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-col xl:flex-row xl:items-stretch">
+      <header className="@container overflow-hidden rounded-2xl border border-border bg-card">
+        <div className={staff && mode === "active" ? "grid @[52rem]:grid-cols-[minmax(0,1fr)_22rem]" : undefined}>
           <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-5 sm:gap-4 sm:px-6 sm:py-6">
             <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary sm:size-14">
               <FolderOpen size={27} strokeWidth={1.75} />
@@ -459,8 +459,8 @@ export default function LiveDocuments() {
             </div>
           </div>
           {staff && mode === "active" && (
-            <div className="grid items-center border-t border-border-light bg-primary-50/40 px-4 py-3 sm:px-6 xl:border-l xl:border-t-0">
-              <PeriodPicker compact />
+            <div className="flex min-w-0 flex-col justify-center border-t border-border-light bg-primary-50/40 px-4 py-4 sm:px-6 @[52rem]:border-l @[52rem]:border-t-0">
+              <PeriodPicker />
             </div>
           )}
         </div>

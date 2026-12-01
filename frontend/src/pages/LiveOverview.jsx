@@ -43,7 +43,7 @@ function OverviewContent({ monitoring }) {
   return (
     <div className="space-y-6">
       {monitoring ? (
-        <StudentPageHeader monitoring><PeriodPicker compact /></StudentPageHeader>
+        <StudentPageHeader monitoring><PeriodPicker /></StudentPageHeader>
       ) : (
       <section
         aria-label="Ringkasan dan periode laporan"
@@ -59,7 +59,9 @@ function OverviewContent({ monitoring }) {
             Jumlah siswa per kelas dan status monitoring per semester.
           </p>
         </div>
-        <PeriodPicker compact />
+        <div className="min-w-0 xl:w-88 xl:shrink-0">
+          <PeriodPicker />
+        </div>
       </section>
       )}
       {filters.semester && (
@@ -131,7 +133,9 @@ function OverviewContent({ monitoring }) {
                     <AcademicStudentTable
                       key={query}
                       query={query}
-                      emptyMessage="Tidak ada siswa yang cocok dengan pencarian"
+                    emptyMessage={selectedClass.total === 0
+                      ? "Belum ada siswa di kelas ini pada semester yang dipilih."
+                      : "Tidak ada siswa yang cocok dengan filter."}
                     />
                   </>
                 )}

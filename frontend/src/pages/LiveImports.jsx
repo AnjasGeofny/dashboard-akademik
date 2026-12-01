@@ -304,7 +304,7 @@ function ImportPanel() {
           </div>
           {kind && (
             <>
-              {kind === "academic" && <PeriodPicker compact />}
+              {kind === "academic" && <PeriodPicker />}
               <TemplateDownloads kind={kind} />
               <ApiState {...definitions} retry={definitions.reload}>
                 {definitions.data && (
