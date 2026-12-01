@@ -1,7 +1,6 @@
 import { getConfig } from "./config.js";
 import { createPool } from "./db/pool.js";
 import { createApp } from "./app.js";
-import { storage } from "./modules/student-records/files.js";
 const config = getConfig(),
   db = createPool(config.databaseUrl);
 await db.query("SELECT 1 FROM app.migrations LIMIT 1");
@@ -19,11 +18,7 @@ if (config.production) {
     throw new Error(
       "Database produksi harus menggunakan role runtime dengan hak minimum.",
     );
-  const bucket = await (
-    await storage(config, `bucket/${encodeURIComponent(config.bucket)}`)
-  ).json();
-  if (bucket.public !== false)
-    throw new Error("Bucket sertifikat harus privat.");
+  await config.storage.check();
 }
 const cleanup = setInterval(
   () =>

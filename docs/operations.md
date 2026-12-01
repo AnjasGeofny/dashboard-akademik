@@ -2,17 +2,17 @@
 
 ## Deployment sekolah
 
-1. Buat proyek Supabase staging dan produksi terpisah; staging hanya data sintetis. Pilih region berdekatan dengan hosting aplikasi. Sekolah memiliki domain, billing, dan akses pemulihan layanan.
-2. Buat bucket `certificates` privat, batas objek 1 MB, MIME PDF/JPEG/PNG/WebP. Jangan memasang policy publik. Service key hanya dipakai backend. Jangan mengekspos schema `app` di Data API.
+1. Buat environment Railway staging dan produksi terpisah; staging hanya data sintetis. Pilih region berdekatan dengan hosting aplikasi. Sekolah memiliki domain, billing, dan akses pemulihan layanan.
+2. Buat bucket `certificates` privat, batas objek 1 MB, MIME PDF/JPEG/PNG/WebP. Jangan memasang policy publik. Kredensial S3 hanya dipakai backend dan operator backup.
 3. Buat role login runtime `simonaka_app` tanpa superuser/bypass RLS/create role/create database. Gunakan SSL koneksi database produksi yang memverifikasi sertifikat. URL direct/session pooler dipakai operator/migrasi; jangan memakai transaction pooler untuk pg_dump dengan snapshot.
 4. Dari terminal operator atau job rilis terisolasi, isi `MIGRATION_DATABASE_URL`, jalankan `npm run migrate` dan `node backend/src/db/grant-runtime.js`. Role dapat diganti dengan `RUNTIME_DB_ROLE`. Setelah migrasi baru, jalankan grant lagi. Credential pemilik schema tidak dipasang pada web service.
 5. Buat pengelola awal melalui perintah `npm run admin -- create username "nomor tiket dan verifikasi sekolah"`. Sampaikan password sementara secara privat. Tidak ada password default berbasis NIS.
-6. Deploy image dari `Dockerfile` melalui blueprint Render. Isi `DATABASE_URL` runtime, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `STORAGE_BUCKET`, `APP_ORIGIN=https://subdomain.sekolah`, `NODE_ENV=production`. Jangan memasang `MIGRATION_DATABASE_URL` atau `BACKUP_ENCRYPTION_KEY` pada proses web.
+6. Deploy image dari `Dockerfile` ke layanan backend Railway. Isi `DATABASE_URL` runtime, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `APP_ORIGIN=https://subdomain.sekolah`, `NODE_ENV=production`. Jangan memasang `MIGRATION_DATABASE_URL` atau `BACKUP_ENCRYPTION_KEY` pada proses web.
 7. `TRUST_PROXY=1` hanya benar bila tepat satu proxy terpercaya berdiri di depan Node. Jangan mengekspos port Node langsung ke internet dengan konfigurasi tersebut. HTTPS wajib pada edge. Kesehatan aplikasi diperiksa lewat `/api/health`.
 8. Uji CSP dengan `CSP_REPORT_ONLY=true` di staging; periksa console browser saat chart, Drive, dan storage dipakai. Setelah origin benar, gunakan `false` dan pastikan HSTS sesuai domain. Produksi tidak membuka CORS lintas origin.
 9. Jalankan seluruh kriteria rilis di [catatan verifikasi](backend-verification.md). Jangan menggunakan data nyata sebelum kontrol kritis dan restore terbukti.
 
-Deployment belum dijalankan dari workspace ini. Blueprint tidak membuat Supabase atau tagihan otomatis. Migrasi sengaja tidak berada dalam `preDeployCommand` web agar credential pemilik schema tidak bertahan pada runtime.
+Migrasi sengaja tidak berada dalam `preDeployCommand` web agar credential pemilik schema tidak bertahan pada runtime.
 
 Untuk peningkatan dari versi dengan Authenticator, hentikan proses web versi lama, jalankan `npm run migrate` dengan kredensial migrasi, lalu jalankan versi baru. Migrasi 010 membuang data pendaftaran dan kode pemulihan serta mengakhiri sesi yang sedang menunggu kode. Akun lama masuk dengan kata sandi yang sama. Hapus pengaturan `MFA_ENCRYPTION_KEY` dari konfigurasi runtime setelah peningkatan berhasil.
 
@@ -38,9 +38,9 @@ node backend/scripts/backup.js create backups
 
 Hasil ada dalam subfolder timestamp: dump database terenkripsi, objek terenkripsi per UUID, dan `manifest.enc`. Manifest hanya ditulis setelah dump dan semua objek selesai. Hanya backup dengan manifest yang dianggap lengkap. Pindahkan backup ke penyimpanan privat berbeda akun/lokasi, dengan retensi dan enkripsi yang disetujui sekolah. Jadwal harus memberi alarm saat gagal; contoh command ini belum membuat penjadwalan cloud.
 
-Dump memakai snapshot PostgreSQL yang sama dengan daftar metadata objek. Objek tidak ditimpa oleh aplikasi karena nama UUID; catatan yang dihapus tidak langsung menghapus objek fisik. Retensi objek fisik perlu kebijakan arsip sekolah. Backup PostgreSQL Supabase sendiri tidak menyertakan isi Storage; lihat [dokumentasi backup Supabase](https://supabase.com/docs/guides/platform/backups).
+Dump memakai snapshot PostgreSQL yang sama dengan daftar metadata objek. Objek tidak ditimpa oleh aplikasi karena nama UUID; catatan yang dihapus tidak langsung menghapus objek fisik. Retensi objek fisik perlu kebijakan arsip sekolah. Cadangkan objek Railway Bucket bersama dump PostgreSQL.
 
-Untuk latihan pemulihan, siapkan database **kosong** dan bucket privat tujuan **terpisah**. Set `RESTORE_DATABASE_URL`, `RESTORE_SUPABASE_URL`, `RESTORE_SUPABASE_SERVICE_KEY`, `RESTORE_STORAGE_BUCKET`, `ALLOW_RESTORE=true`, serta kunci backup yang sama. Jalankan:
+Untuk latihan pemulihan, siapkan database **kosong** dan bucket privat tujuan **terpisah**. Set `RESTORE_DATABASE_URL`, `RESTORE_S3_ENDPOINT`, `RESTORE_S3_BUCKET`, `RESTORE_S3_REGION`, `RESTORE_S3_ACCESS_KEY_ID`, `RESTORE_S3_SECRET_ACCESS_KEY`, `ALLOW_RESTORE=true`, serta kunci backup yang sama. Jalankan:
 
 ```sh
 node backend/scripts/backup.js restore backups/TIMESTAMP

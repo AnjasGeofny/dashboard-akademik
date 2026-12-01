@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { createPool } from "../src/db/pool.js";
-import { storage } from "../src/modules/student-records/files.js";
+import { bucketStorage } from "../src/modules/student-records/storage.js";
 const mode = process.argv[2],
   directory = path.resolve(process.argv[3] || "backups");
 const key = Buffer.from(process.env.BACKUP_ENCRYPTION_KEY || "", "base64");
@@ -15,20 +15,7 @@ if (key.length !== 32 || !["create", "restore"].includes(mode))
   throw new Error(
     "Gunakan node backend/scripts/backup.js create|restore folder dengan BACKUP_ENCRYPTION_KEY 32 byte base64.",
   );
-const config = {
-  supabaseUrl:
-    mode === "restore"
-      ? process.env.RESTORE_SUPABASE_URL
-      : process.env.SUPABASE_URL,
-  storageKey:
-    mode === "restore"
-      ? process.env.RESTORE_SUPABASE_SERVICE_KEY
-      : process.env.SUPABASE_SERVICE_KEY,
-  bucket:
-    (mode === "restore"
-      ? process.env.RESTORE_STORAGE_BUCKET
-      : process.env.STORAGE_BUCKET) || "certificates",
-};
+const bucket = bucketStorage(process.env, mode === "restore" ? "RESTORE_" : "");
 function pgEnvironment(connectionString) {
   const url = new URL(connectionString);
   return {
@@ -131,13 +118,11 @@ if (mode === "create") {
       );
       await appendFile(destinationDump, cipher.getAuthTag());
       for (const object of objects) {
-        const response = await storage(
-          config,
-          `object/authenticated/${encodeURIComponent(config.bucket)}/${object.object_path}`,
-        );
+        if (!bucket) throw new Error("Konfigurasi bucket sumber diperlukan.");
+        const bytes = await bucket.get(object.object_path);
         await writeFile(
           path.join(destination, `${object.id}.enc`),
-          seal(Buffer.from(await response.arrayBuffer())),
+          seal(bytes),
           { mode: 0o600 },
         );
       }
@@ -186,9 +171,9 @@ if (mode === "create") {
       unseal(await readFile(path.join(directory, "manifest.enc"))),
     );
     if (manifest.version !== 1) throw new Error("Versi backup tidak dikenal.");
-    if (manifest.objects.length && (!config.supabaseUrl || !config.storageKey))
+    if (manifest.objects.length && !bucket)
       throw new Error(
-        "RESTORE_SUPABASE_URL dan RESTORE_SUPABASE_SERVICE_KEY wajib untuk memulihkan objek ke storage tujuan terpisah.",
+        "Variabel RESTORE_S3 wajib untuk memulihkan objek ke storage tujuan terpisah.",
       );
     // Semua objek diverifikasi sebelum database tujuan diubah.
     for (const object of manifest.objects)
@@ -211,17 +196,7 @@ if (mode === "create") {
       ),
     );
     for (const object of manifest.objects)
-      await storage(
-        config,
-        `object/${encodeURIComponent(config.bucket)}/${object.object_path}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": object.mime, "x-upsert": "true" },
-          body: unseal(
-            await readFile(path.join(directory, `${object.id}.enc`)),
-          ),
-        },
-      );
+      await bucket.put(object.object_path, unseal(await readFile(path.join(directory, object.id + ".enc"))), object.mime);
     await db.query("DELETE FROM sessions; DELETE FROM rate_limits");
     console.log(
       "Restore selesai. Jalankan grant-runtime dan verifikasi jumlah data/objek sebelum mengalihkan aplikasi.",

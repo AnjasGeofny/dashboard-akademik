@@ -1,3 +1,4 @@
+import { bucketStorage } from "./modules/student-records/storage.js";
 import { existsSync } from "node:fs";
 if (existsSync(".env")) process.loadEnvFile(".env");
 export function getConfig(env = process.env) {
@@ -12,7 +13,8 @@ export function getConfig(env = process.env) {
   if (!env.DATABASE_URL) throw new Error("DATABASE_URL wajib diisi.");
   if (production && !origin.startsWith("https://"))
     throw new Error("HTTPS wajib pada produksi.");
-  if (production && (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY))
+  const storage = bucketStorage(env);
+  if (production && !storage)
     throw new Error("Storage privat wajib dikonfigurasi untuk produksi.");
   return {
     production,
@@ -21,9 +23,7 @@ export function getConfig(env = process.env) {
     databaseUrl: env.DATABASE_URL,
     trustProxy: env.TRUST_PROXY === "1" ? 1 : false,
     cspReportOnly: env.CSP_REPORT_ONLY === "true",
-    supabaseUrl: env.SUPABASE_URL || "",
-    storageKey: env.SUPABASE_SERVICE_KEY || "",
-    bucket: env.STORAGE_BUCKET || "certificates",
+    storage,
     allowImports: env.ALLOW_IMPORTS !== "false",
     limits: {
       loginAccount: positive("RATE_LOGIN_ACCOUNT", 5),

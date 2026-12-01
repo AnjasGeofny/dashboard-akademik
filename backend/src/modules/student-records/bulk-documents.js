@@ -1,3 +1,4 @@
+import { requireStorage } from "./storage.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import multer from "multer";
@@ -5,7 +6,7 @@ import { z } from "zod";
 import { management, limit } from "../../middleware/security.js";
 import { audit, transaction } from "../../db/pool.js";
 import { fail } from "../../errors.js";
-import { storage, normalizeFile } from "./files.js";
+import { normalizeFile } from "./files.js";
 
 const types = z.enum(["tka", "diploma"]);
 const nisFromName = (name) => /^(\d{1,30})\.pdf$/i.exec(name)?.[1];
@@ -72,12 +73,8 @@ export function bulkDocuments(db, config) {
       const pdf = await normalizeFile(file);
       const fileId = randomUUID(),
         path = student.id + "/" + fileId + ".pdf",
-        bucket = "object/" + encodeURIComponent(config.bucket);
-      await storage(config, bucket + "/" + path, {
-        method: "POST",
-        headers: { "Content-Type": pdf.mime },
-        body: pdf.buffer,
-      });
+        bucket = requireStorage(config);
+      await bucket.put(path, pdf.buffer, pdf.mime);
       try {
         await transaction(db, async (c) => {
           await c.query(
@@ -126,11 +123,7 @@ export function bulkDocuments(db, config) {
           );
         });
       } catch (e) {
-        await storage(config, bucket, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prefixes: [path] }),
-        }).catch(() => {});
+        await bucket.remove(path).catch(() => {});
         throw e;
       }
       res.status(201).json({ id: fileId });

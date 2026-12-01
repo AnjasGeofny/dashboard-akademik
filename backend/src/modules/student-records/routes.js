@@ -1,3 +1,4 @@
+import { requireStorage } from "./storage.js";
 import { bulkDocuments } from "./bulk-documents.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
@@ -8,7 +9,7 @@ import { management, ownStudent, limit } from "../../middleware/security.js";
 import { mutate, saveRow } from "../academic/routes.js";
 import { audit, transaction } from "../../db/pool.js";
 import { fail } from "../../errors.js";
-import { driveFileId, normalizeFile, storage } from "./files.js";
+import { driveFileId, normalizeFile } from "./files.js";
 import { documentRoster } from "./document-roster.js";
 const drive = z
   .string()
@@ -188,15 +189,8 @@ export function recordRoutes(db, config) {
       const normalized = await normalizeFile(req.file),
         fileId = randomUUID(),
         path = `${student}/${fileId}.${normalized.extension}`;
-      await storage(
-        config,
-        `object/${encodeURIComponent(config.bucket)}/${path}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": normalized.mime },
-          body: normalized.buffer,
-        },
-      );
+      const bucket = requireStorage(config);
+      await bucket.put(path, normalized.buffer, normalized.mime);
       try {
         await transaction(db, async (c) => {
           await c.query(
@@ -213,11 +207,7 @@ export function recordRoutes(db, config) {
           await audit(c, req.user.id, "file_uploaded", "files", fileId);
         });
       } catch (e) {
-        await storage(config, `object/${encodeURIComponent(config.bucket)}`, {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prefixes: [path] }),
-        }).catch(() => {});
+        await bucket.remove(path).catch(() => {});
         throw e;
       }
       res.status(201).json({ id: fileId });
@@ -243,29 +233,9 @@ export function recordRoutes(db, config) {
       ).rowCount
     )
       fail(404, "NOT_FOUND", "Berkas belum diterbitkan.");
-    const result = await storage(
-      config,
-      `object/sign/${encodeURIComponent(config.bucket)}/${file.object_path}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expiresIn: 300 }),
-      },
-    );
-    const body = await result.json();
-    const signed = body.signedURL || body.signedUrl;
-    if (typeof signed !== "string")
-      fail(502, "STORAGE_ERROR", "URL penyimpanan tidak tersedia.");
-    const url = signed.startsWith("https://")
-      ? signed
-      : `${new URL(config.supabaseUrl).origin}/storage/v1/${signed.replace(/^\//, "")}`;
-    if (new URL(url).origin !== new URL(config.supabaseUrl).origin)
-      fail(502, "STORAGE_ERROR", "URL penyimpanan tidak sesuai.");
+    const url = await requireStorage(config).sign(file.object_path, req.query.download === "true" ? file.name : null);
     await audit(db, req.user.id, "file_access", "files", file.id, null, true);
-    const destination = new URL(url);
-    if (req.query.download === "true")
-      destination.searchParams.set("download", file.name);
-    res.json({ url: destination.href, mime: file.mime, expires_in: 300 });
+    res.json({ url, mime: file.mime, expires_in: 300 });
   });
   r.get("/document-links/:id/open", async (req, res) => {
     const rowId = id.parse(req.params.id),

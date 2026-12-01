@@ -65,34 +65,18 @@ test(
         limits: { write: 200, upload: 20 },
       };
       let signs = 0;
-      t.mock.method(globalThis, "fetch", async (url, options) => {
-        if (
-          url.startsWith(
-            "https://storage.example.test/storage/v1/object/certificates/",
-          ) &&
-          options.method === "POST"
-        ) {
-          assert.equal(options.headers["Content-Type"], "application/pdf");
-          return Response.json({});
-        }
-        assert.ok(
-          url.startsWith(
-            "https://storage.example.test/storage/v1/object/sign/",
-          ),
-        );
-        assert.equal(JSON.parse(options.body).expiresIn, 300);
-        assert.equal(
-          options.headers.Authorization,
-          "Bearer synthetic-storage-key",
-        );
-        signs++;
-        return Response.json({
-          signedURL: "/object/sign/certificates/test.pdf?token=synthetic",
-        });
-      });
-      config.supabaseUrl = "https://storage.example.test";
-      config.storageKey = "synthetic-storage-key";
-      config.bucket = "certificates";
+      config.storage = {
+        origin: "https://storage.example.test",
+        put: async (_key, bytes, mime) => {
+          assert.equal(mime, "application/pdf");
+          assert.ok(bytes.length);
+        },
+        remove: async () => {},
+        sign: async (key) => {
+          signs++;
+          return "https://storage.example.test/" + key + "?signature=test";
+        },
+      };
       const app = createApp(db, config);
       const s1 = (
         await owner.query(
@@ -443,7 +427,7 @@ test(
           const permitted = await teacher.get(`/files/${file}/url`);
           assert.equal(permitted.status, 200, JSON.stringify(permitted.body));
           assert.equal(permitted.body.expires_in, 300);
-          assert.ok(permitted.body.url.includes("/storage/v1/object/sign/"));
+          assert.ok(permitted.body.url.startsWith("https://storage.example.test/"));
           const removed = await manager.agent
             .delete(`/api/v1/achievements/${record.body.data.id}`)
             .set("Origin", config.origin)

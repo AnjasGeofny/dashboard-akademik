@@ -1,11 +1,28 @@
 {
-  "name": "@simonaka/backend", "private": true, "type": "module",
-  "scripts": {"test": "node --test tests/*.test.js"},
-  "dependencies": {
-    "express": "^5.1.0", "pg": "^8.16.3", "zod": "^4.1.12",
-    "argon2": "^0.44.0", "helmet": "^8.1.0", "multer": "^2.0.2",
-    "papaparse": "^5.5.3", "exceljs": "^4.4.0", "jszip": "^3.10.1", "saxes": "^5.0.1", "yauzl": "^3.2.0",
-    "sharp": "^0.35.5", "pdf-lib": "^1.17.1"
+  "name": "@simonaka/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
   },
-  "devDependencies": {"supertest": "^7.1.4"}
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/s3-request-presigner": "^3.1183.0",
+    "argon2": "^0.44.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "jszip": "^3.10.1",
+    "multer": "^2.0.2",
+    "papaparse": "^5.5.3",
+    "pdf-lib": "^1.17.1",
+    "pg": "^8.16.3",
+    "saxes": "^5.0.1",
+    "sharp": "^0.35.5",
+    "yauzl": "^3.2.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "supertest": "^7.1.4"
+  }
 }

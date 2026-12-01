@@ -67,22 +67,3 @@ export async function normalizeFile(file) {
     fail(400, "FILE_INVALID", "Gambar tidak valid atau terlalu besar.");
   }
 }
-export async function storage(config, path, options = {}) {
-  if (!config.supabaseUrl || !config.storageKey)
-    fail(503, "STORAGE_UNAVAILABLE", "Penyimpanan berkas belum dikonfigurasi.");
-  const url = new URL(config.supabaseUrl);
-  if (url.protocol !== "https:")
-    fail(503, "STORAGE_CONFIG", "Konfigurasi storage tidak valid.");
-  const result = await fetch(`${url.origin}/storage/v1/${path}`, {
-    ...options,
-    headers: {
-      apikey: config.storageKey,
-      Authorization: `Bearer ${config.storageKey}`,
-      ...options.headers,
-    },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!result.ok)
-    fail(502, "STORAGE_ERROR", "Penyimpanan berkas tidak dapat diakses.");
-  return result;
-}

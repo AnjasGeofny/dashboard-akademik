@@ -1,6 +1,6 @@
 # SIMONAKA
 
-Sistem Monitoring Akademik SMA Patra Dharma Balikpapan. React dan D3 membaca API Express; PostgreSQL menyimpan data akademik, sesi, staging impor, dan audit. Sertifikat memakai bucket privat Supabase. Orang tua menggunakan akun siswa.
+Sistem Monitoring Akademik SMA Patra Dharma Balikpapan. React dan D3 membaca API Express; PostgreSQL menyimpan data akademik, sesi, staging impor, dan audit. Sertifikat memakai Railway Bucket privat. Orang tua menggunakan akun siswa.
 
 Implementasi lokal tersedia. **Belum siap dinyatakan lulus rilis sekolah** sampai verifikasi staging, storage, ZAP, dan pemulihan objek selesai. Lihat [bukti pengujian](docs/backend-verification.md).
 
@@ -46,7 +46,7 @@ Storage boleh belum diisi pada pengembangan; unggahan sertifikat akan menampilka
 - **Impor Data → Alumni**. Isi NIS dan tahun lulus untuk siswa terdaftar. Untuk alumni arsip, tambahkan nama lengkap dan jenis kelamin. NISN opsional.
 - **Administrasi → Kelola Akun**: konfirmasi kata sandi pengelola (berlaku lima menit), buat akun, reset akun guru/siswa, atau nonaktifkan akun. Peran ditetapkan saat akun dibuat. Username siswa ditetapkan dari NIS. Kata sandi sementara berlaku 24 jam.
 - **Prestasi Siswa**: pilih siswa, kelola prestasi akademik/nonakademik atau keikutsertaan ekstrakurikuler per tahun ajaran.
-- **Impor Data**. Pilih Hasil TKA atau E-Ijazah dan unggah beberapa PDF bernama NIS (misalnya `00123.pdf`, maksimal 1 MB per PDF). Periksa nama siswa dan centang penggantian dokumen lama sebelum menyimpan. Unggahan memerlukan bucket Supabase privat. Tautan Google Drive lama tetap dapat dibuka.
+- **Impor Data**. Pilih Hasil TKA atau E-Ijazah dan unggah beberapa PDF bernama NIS (misalnya `00123.pdf`, maksimal 1 MB per PDF). Periksa nama siswa dan centang penggantian dokumen lama sebelum menyimpan. Unggahan memerlukan Railway Bucket privat. Tautan Google Drive lama tetap dapat dibuka.
 - Guru hanya membaca. Siswa hanya membaca profil, analitik, prestasi, ekstrakurikuler, dan berkas miliknya.
 
 ## Verifikasi
