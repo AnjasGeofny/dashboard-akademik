@@ -4,9 +4,10 @@ import useApi from "../hooks/useApi";
 import { useFilters } from "../context/FilterContext";
 import RecordForm, { labels, optionLabels } from "../components/RecordForm";
 import { Link } from "react-router-dom";
-import { FileInput, Pencil, Plus, Search } from "lucide-react";
+import { FileInput, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import AdministrationTable from "../components/tables/AdministrationTable";
 import ApiState from "../components/ApiState";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 const fields = {
   "academic-years": [["name"], ["starts_on", "date"], ["ends_on", "date"]],
   semesters: [
@@ -47,11 +48,14 @@ const titles = {
   "class-subjects": "Mapel kelas",
   extracurriculars: "Ekstrakurikuler",
 };
+const studentDeletionDescription =
+  "Akun, penempatan kelas, nilai, kehadiran, prestasi, ekstrakurikuler, dan dokumen siswa ikut dihapus.";
 export default function Administration() {
   const [resource, setResource] = useState("academic-years"),
     [page, setPage] = useState(1),
     [search, setSearch] = useState(""),
     [editing, setEditing] = useState(null),
+    [deletion, setDeletion] = useState(null),
     [initialAccount, setInitialAccount] = useState(null),
     [notice, setNotice] = useState("");
   const { refresh } = useFilters();
@@ -84,6 +88,23 @@ export default function Administration() {
     result.reload();
     refresh();
   }
+  async function remove(password) {
+    if (resource === "students") {
+      await api("/auth/reauthenticate", { method: "POST", body: { password } });
+    }
+    const { deleted } = await api(deletion.path, { method: "DELETE" });
+    setDeletion(null);
+    setEditing(null);
+    if (resource === "students") setInitialAccount(null);
+    if (deletion.bulk) {
+      setNotice(deleted ? `${deleted} data siswa dihapus.` : "Belum ada data siswa.");
+    } else {
+      setNotice("Data berhasil dihapus.");
+    }
+    if (deletion.bulk || result.data?.data.length === 1) setPage(1);
+    result.reload();
+    refresh();
+  }
   return (
     <section className="motion-panel space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -92,10 +113,20 @@ export default function Administration() {
         </h2>
         <div className="flex flex-wrap gap-2">
           {resource === "students" && (
-            <Link to="/data-management" className="btn-secondary gap-2">
-              <FileInput size={16} />
-              Impor data
-            </Link>
+            <>
+              <Link to="/data-management" className="btn-secondary gap-2">
+                <FileInput size={16} />
+                Impor data
+              </Link>
+              <button
+                type="button"
+                className="btn-secondary gap-2 border-danger/30 text-danger hover:bg-danger-light"
+                onClick={() => setDeletion({ bulk: true, path: "/students", title: "Hapus semua data siswa?" })}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Hapus semua data siswa
+              </button>
+            </>
           )}
           {!editing && (
             <button
@@ -199,6 +230,18 @@ export default function Administration() {
         </section>
       )}
       {notice && <p role="status">{notice}</p>}
+      {deletion && (
+        <DeleteConfirmationDialog
+          title={deletion.title}
+          description={deletion.bulk
+            ? "Seluruh siswa dan alumni akan dihapus, termasuk saat daftar difilter. " + studentDeletionDescription
+            : resource === "students" ? studentDeletionDescription : "Data ini akan dihapus secara permanen."}
+          confirmLabel={deletion.bulk ? "Hapus semua siswa" : "Hapus data"}
+          requirePassword={resource === "students"}
+          onCancel={() => setDeletion(null)}
+          onDelete={remove}
+        />
+      )}
       <ApiState {...result} retry={result.reload}>
         {result.data && (
           <AdministrationTable
@@ -232,17 +275,35 @@ export default function Administration() {
             page={page}
             total={result.data.total}
             onPage={setPage}
-            actions={(row) => (
-              <button
-                type="button"
-                className="admin-action"
-                title="Ubah data"
-                aria-label={`Ubah ${row.name || row.student_name || titles[resource]}`}
-                onClick={() => setEditing(row)}
-              >
-                <Pencil size={16} />
-              </button>
-            )}
+            actions={(row) => {
+              const name = row.name || row.student_name || row.subject_name || titles[resource];
+              const qualifier = row.nis ? `NIS ${row.nis}` : row.academic_year_name || row.semester_name;
+              const label = qualifier ? `${name} (${qualifier})` : name;
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="admin-action"
+                    title="Ubah data"
+                    aria-label={`Ubah ${label}`}
+                    onClick={() => setEditing(row)}
+                  >
+                    <Pencil size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-action text-danger hover:bg-danger-light hover:text-danger"
+                    title="Hapus data"
+                    aria-label={`Hapus ${label}`}
+                    onClick={() =>
+                      setDeletion({ path: `/${resource}/${row.id}`, title: `Hapus ${label}?` })
+                    }
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </>
+              );
+            }}
           />
         )}
       </ApiState>

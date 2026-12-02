@@ -11,6 +11,7 @@ import {
 } from "../../middleware/security.js";
 import { hashPassword } from "../auth/crypto.js";
 import { fail } from "../../errors.js";
+import { deleteMasterData } from "./deletion.js";
 export async function saveRow(c, table, data, rowId) {
   const fields = Object.keys(data),
     values = Object.values(data);
@@ -44,7 +45,20 @@ export async function mutate(db, actor, entity, rowId, fn) {
 }
 export function academicRoutes(db) {
   const router = Router();
+  router.delete("/students", management, recentAuth, async (req, res) => {
+    const deleted = await deleteMasterData(db, req.user.id, "students", null);
+    res.json({ deleted });
+  });
   for (const [route, { table, schema }] of Object.entries(models)) {
+    router.delete(
+      `/${route}/:id`,
+      management,
+      ...(table === "students" ? [recentAuth] : []),
+      async (req, res) => {
+        const deleted = await deleteMasterData(db, req.user.id, table, id.parse(req.params.id));
+        res.json({ deleted });
+      },
+    );
     router.get(`/${route}`, async (req, res) => {
       const { page, limit, search } = pageQuery(req.query),
         values = [];
@@ -332,6 +346,26 @@ export function academicRoutes(db) {
       );
     });
     res.json({ message: "Status akun diperbarui." });
+  });
+  router.delete("/users/:id", management, recentAuth, async (req, res) => {
+    const rowId = id.parse(req.params.id);
+    if (rowId === req.user.id)
+      fail(400, "SELF_DELETE", "Anda tidak dapat menghapus akun sendiri.");
+
+    await transaction(db, async (c) => {
+      const { rows } = await c.query(
+        "SELECT id,role,active FROM users WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE",
+        [[req.user.id, rowId]],
+      );
+      const actor = rows.find((row) => row.id === req.user.id);
+      if (actor?.role !== "management" || !actor.active)
+        fail(403, "FORBIDDEN", "Akses pengelola tidak lagi aktif.");
+      const account = rows.find((row) => row.id === rowId);
+      if (!account) fail(404, "NOT_FOUND", "Akun tidak ditemukan.");
+      await c.query("DELETE FROM users WHERE id=$1", [rowId]);
+      await audit(c, actor.id, "account_deleted", "users", rowId, { role: account.role }, true);
+    });
+    res.json({ message: "Akun berhasil dihapus." });
   });
   router.post(
     "/users/:id/reset-password",

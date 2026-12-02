@@ -82,8 +82,17 @@ for (const [route, { schema }] of Object.entries(models)) {
     put: operation(`Perbarui ${route}`, "management", z.toJSONSchema(schema), [
       pathId,
     ]),
+    delete: operation(
+      route === "students" ? "Hapus siswa (verifikasi ulang)" : `Hapus ${route}`,
+      "management",
+      null,
+      [pathId, csrf],
+    ),
   };
 }
+paths["/students"].delete = operation(
+  "Hapus semua siswa (verifikasi ulang)", "management", null, [csrf],
+);
 for (const [route, fields] of Object.entries({
   login: {
     username: { type: "string" },
@@ -182,6 +191,7 @@ paths["/imports/{kind}"] = {
   },
 };
 paths["/imports/{id}"] = {
+  delete: operation("Hapus riwayat dan pratinjau impor", "management", null, [pathId, csrf]),
   get: operation(
     "Pratinjau batch, result dan baris bernomor",
     "management",
@@ -485,6 +495,7 @@ paths["/users"] = {
   ),
 };
 paths["/users/{id}"] = {
+  delete: operation("Hapus akun (verifikasi ulang)", "management", null, [pathId, csrf]),
   patch: operation(
     "Ubah status akses atau nama tampilan staf",
     "management",

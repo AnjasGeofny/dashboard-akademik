@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
 import { workbookTemplate } from "../src/modules/imports/workbook.js";
+import { removeQueuedFiles } from "../src/modules/academic/deletion.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
@@ -997,6 +998,27 @@ test(
               200,
             );
           }
+          const removeHistory = (account, importId) => account.agent
+            .delete("/api/v1/imports/" + importId)
+            .set("Origin", config.origin)
+            .set("X-CSRF-Token", account.csrf());
+          const otherManager = client();
+          await login(otherManager, "pengelola-baru");
+          assert.equal((await removeHistory(otherManager, batch)).status, 404);
+          assert.equal((await removeHistory(teacher, batch)).status, 403);
+          const { rows: [processing] } = await db.query(
+            "INSERT INTO import_batches(user_id,kind,status) VALUES($1,'academic','processing') RETURNING id",
+            [users.admin],
+          );
+          assert.equal((await removeHistory(manager, processing.id)).body.error.code, "IMPORT_BUSY");
+          await db.query("DELETE FROM import_batches WHERE id=$1", [processing.id]);
+          assert.equal((await removeHistory(manager, batch)).status, 200);
+          assert.equal((await manager.get("/imports/" + batch)).status, 404);
+          assert.equal((await db.query("SELECT 1 FROM import_rows WHERE batch_id=$1", [batch])).rowCount, 0);
+          const savedAfter = (await manager.get("/analytics/students/" + example.id + "?semester_id=" + next)).body;
+          assert.equal(savedAfter.subjects[0].score, 0);
+          assert.equal(savedAfter.attendance_summary.hadir, 80);
+          assert.equal((await db.query("SELECT 1 FROM audit_logs WHERE action='import_history_deleted' AND entity_id=$1", [batch])).rowCount, 1);
         },
       );
       await t.test(
@@ -1066,6 +1088,107 @@ test(
           assert.match(conflict.body.data[0].errors[0].message, /004879/);
         },
       );
+      await t.test("Hapus akun mencabut sesi dan memisahkan data akademik", async () => {
+        const adminClient = client();
+        await login(adminClient, "admin");
+        const remove = (account, userId) => account.agent
+          .delete("/api/v1/users/" + userId)
+          .set("Origin", config.origin)
+          .set("X-CSRF-Token", account.csrf());
+        assert.equal((await remove(teacher, users.admin)).status, 403);
+        assert.equal((await remove(adminClient, users.admin)).body.error.code, "REAUTH_REQUIRED");
+        assert.equal((await adminClient.post("/auth/reauthenticate", { password })).status, 200);
+        assert.equal((await remove(adminClient, users.admin)).body.error.code, "SELF_DELETE");
+
+        const created = await adminClient.post("/students", {
+          nis: "006789",
+          name: "Siswa Uji Hapus Akun",
+          gender: "P",
+        });
+        assert.equal(created.status, 201);
+        const studentId = created.body.data.id;
+        const studentClient = client();
+        const credentials = created.body.initial_account;
+        const loginResult = await login(studentClient, credentials.nis, credentials.password);
+        const accountId = loginResult.body.user.id;
+        await owner.query(
+          "INSERT INTO enrollments(student_id,semester_id,class_id) VALUES($1,$2,$3)",
+          [studentId, next, klass],
+        );
+        assert.equal((await remove(adminClient, accountId)).status, 200);
+        assert.equal((await studentClient.get("/auth/me")).status, 401);
+        assert.equal((await adminClient.get("/students/" + studentId)).status, 200);
+        assert.equal((await db.query("SELECT 1 FROM enrollments WHERE student_id=$1", [studentId])).rowCount, 1);
+        assert.equal((await remove(adminClient, accountId)).status, 404);
+        assert.equal((await adminClient.post("/users", { role: "student", student_id: studentId })).status, 201);
+
+        const { rows: [formerManager] } = await owner.query(
+          "INSERT INTO users(username,name,role,password_hash) VALUES('admin-lama-uji','Pengelola Lama','management',$1) RETURNING id",
+          [hash],
+        );
+        const { rows: [batch] } = await owner.query(
+          "INSERT INTO import_batches(user_id,kind,status) VALUES($1,'academic','committed') RETURNING id",
+          [formerManager.id],
+        );
+        assert.equal((await remove(adminClient, formerManager.id)).status, 200);
+        assert.equal((await db.query("SELECT user_id FROM import_batches WHERE id=$1", [batch.id])).rows[0].user_id, null);
+        assert.equal((await db.query("SELECT 1 FROM audit_logs WHERE action='account_deleted' AND entity_id=$1", [accountId])).rowCount, 1);
+      });
+      await t.test("Hapus Data Master, satu siswa, dan seluruh siswa", async () => {
+        const adminClient = client();
+        await login(adminClient, "admin");
+        const remove = (account, path) => account.agent
+          .delete("/api/v1" + path)
+          .set("Origin", config.origin)
+          .set("X-CSRF-Token", account.csrf());
+
+        assert.equal((await remove(teacher, "/students")).status, 403);
+        assert.equal((await remove(adminClient, "/students")).body.error.code, "REAUTH_REQUIRED");
+        assert.equal(
+          (await remove(adminClient, "/classes/" + klass)).body.error.code,
+          "DATA_IN_USE",
+        );
+        const added = await adminClient.post("/subjects", {
+          code: "UJI-HAPUS",
+          name: "Mata pelajaran sementara",
+          category: "Umum",
+        });
+        assert.equal(added.status, 201);
+        const subjectPath = "/subjects/" + added.body.data.id;
+        assert.equal((await remove(adminClient, subjectPath)).body.deleted, 1);
+        assert.equal((await remove(adminClient, subjectPath)).status, 404);
+        assert.equal((await adminClient.post("/auth/reauthenticate", { password })).status, 200);
+        assert.equal((await remove(adminClient, "/students")).body.error.code, "SEMESTER_LOCKED");
+        assert.equal((await adminClient.get("/students/" + s1)).status, 200);
+        await owner.query("UPDATE semesters SET locked=false WHERE locked");
+
+        const { rows: [file] } = await owner.query(
+          "SELECT id,object_path FROM files WHERE student_id=$1 AND deleted_at IS NULL LIMIT 1",
+          [s1],
+        );
+        const single = await remove(adminClient, "/students/" + s1);
+        assert.equal(single.status, 200, JSON.stringify(single.body));
+        assert.equal(single.body.deleted, 1);
+        assert.equal((await adminClient.get("/students/" + s2)).status, 200);
+        assert.equal((await adminClient.get("/files/" + file.id + "/url")).status, 404);
+        assert.equal((await student.get("/auth/me")).status, 401);
+        assert.equal((await db.query("SELECT 1 FROM pending_file_deletions WHERE object_path=$1", [file.object_path])).rowCount, 1);
+        const removedObjects = [];
+        await removeQueuedFiles(db, { remove: async (path) => removedObjects.push(path) });
+        assert.ok(removedObjects.includes(file.object_path));
+        assert.equal((await db.query("SELECT 1 FROM pending_file_deletions WHERE object_path=$1", [file.object_path])).rowCount, 0);
+
+        const before = (await adminClient.get("/students")).body.total;
+        const bulk = await remove(adminClient, "/students?search=tidak-ada");
+        assert.equal(bulk.status, 200, JSON.stringify(bulk.body));
+        assert.equal(bulk.body.deleted, before);
+        assert.equal((await adminClient.get("/students")).body.total, 0);
+        assert.equal((await adminClient.get("/classes/" + klass)).status, 200);
+        assert.equal((await adminClient.get("/auth/me")).status, 200);
+        assert.equal((await db.query("SELECT 1 FROM users WHERE role='student'")).rowCount, 0);
+        assert.equal((await db.query("SELECT 1 FROM audit_logs WHERE action='students_deleted_all'")).rowCount, 1);
+        assert.equal((await remove(adminClient, "/students")).body.deleted, 0);
+      });
       await t.test("Logout dan penonaktifan akun mencabut sesi", async () => {
         await student.post("/auth/logout");
         assert.equal((await student.get("/auth/me")).status, 401);

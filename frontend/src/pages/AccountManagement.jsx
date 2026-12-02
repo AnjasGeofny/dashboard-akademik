@@ -6,6 +6,7 @@ import { optionLabels } from "../components/RecordForm";
 import AccountVerification from "../components/AccountVerification";
 import ApiState from "../components/ApiState";
 import AdministrationTable from "../components/tables/AdministrationTable";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 import {
   Search,
   Plus,
@@ -13,6 +14,7 @@ import {
   UserRoundCheck,
   UserRoundX,
   KeyRound,
+  Trash2,
 } from "lucide-react";
 
 const roles = ["teacher", "management", "student"];
@@ -142,6 +144,7 @@ export default function AccountManagement() {
     [search, setSearch] = useState(""),
     [page, setPage] = useState(1);
   const [editor, setEditor] = useState(null),
+    [deleting, setDeleting] = useState(null),
     [temporary, setTemporary] = useState(""),
     [verifiedUntil, setVerifiedUntil] = useState(0),
     [busy, setBusy] = useState(false),
@@ -210,6 +213,21 @@ export default function AccountManagement() {
       result.reload();
     });
   }
+  async function removeAccount() {
+    try {
+      await api(`/users/${deleting.id}`, { method: "DELETE" });
+    } catch (e) {
+      if (e.code === "REAUTH_REQUIRED") setVerifiedUntil(0);
+      throw e;
+    }
+    setDeleting(null);
+    setTemporary("");
+    setError("");
+    setNotice("Akun berhasil dihapus.");
+    if (editor?.row?.id === deleting.id) setEditor(null);
+    if (page > 1 && result.data?.data.length === 1) setPage((p) => p - 1);
+    result.reload();
+  }
   return (
     <section className="motion-panel space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -277,6 +295,15 @@ export default function AccountManagement() {
         </p>
       )}
       {notice && <p role="status">{notice}</p>}
+      {deleting && (
+        <DeleteConfirmationDialog
+          title={`Hapus akun ${deleting.username}?`}
+          description={`Akun ${deleting.name} akan dihapus permanen dan seluruh sesi masuknya akan berakhir.`}
+          confirmLabel="Hapus akun"
+          onCancel={() => setDeleting(null)}
+          onDelete={removeAccount}
+        />
+      )}
       {!verified && (
         <AccountVerification
           run={run}
@@ -406,6 +433,16 @@ export default function AccountManagement() {
                     <KeyRound size={16} />
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="admin-action text-danger hover:bg-danger-light hover:text-danger"
+                  title={row.id === user.id ? "Akun sendiri tidak dapat dihapus" : "Hapus akun"}
+                  aria-label={`Hapus akun ${row.name}`}
+                  disabled={!verified || busy || row.id === user.id}
+                  onClick={() => setDeleting(row)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
               </>
             )}
             page={page}

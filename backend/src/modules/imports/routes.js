@@ -251,6 +251,21 @@ export function importRoutes(db, config) {
     );
     res.json({ batch, columns: sheet ? academicSheets[sheet] : templates[batch.kind].columns, data: rows, page, limit, summary, status });
   });
+  r.delete("/:id", async (req, res) => {
+    const batchId = id.parse(req.params.id);
+    await transaction(db, async (c) => {
+      const { rows: [batch] } = await c.query(
+        "SELECT kind,status FROM import_batches WHERE id=$1 AND user_id=$2 FOR UPDATE",
+        [batchId, req.user.id],
+      );
+      if (!batch) fail(404, "NOT_FOUND", "Riwayat impor tidak ditemukan.");
+      if (batch.status === "processing")
+        fail(409, "IMPORT_BUSY", "Tunggu hingga impor selesai diproses sebelum menghapus riwayat.");
+      await c.query("DELETE FROM import_batches WHERE id=$1", [batchId]);
+      await audit(c, req.user.id, "import_history_deleted", "import_batches", batchId, batch);
+    });
+    res.json({ message: "Riwayat impor dihapus." });
+  });
   r.get("/:id/errors", async (req, res) => {
     const batchId = id.parse(req.params.id);
     const { rows } = await db.query(

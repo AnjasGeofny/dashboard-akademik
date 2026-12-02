@@ -25,6 +25,7 @@ import { api } from "../services/api";
 import ApiState from "../components/ApiState";
 import ServerTable from "../components/ServerTable";
 import RecordPagination from "../components/RecordPagination";
+import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
 import { getImportRowCount } from "../utils/importSummary";
 
 const documentChoices = [
@@ -126,6 +127,8 @@ function ImportPanel() {
     [batch, setBatch] = useState(null),
     [page, setPage] = useState(1),
     [historyPage, setHistoryPage] = useState(1),
+    [deletingHistory, setDeletingHistory] = useState(null),
+    [historyNotice, setHistoryNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [accountFile, setAccountFile] = useState(null),
@@ -221,6 +224,26 @@ function ImportPanel() {
       pending.current = false;
       setBusy(false);
     }
+  }
+  function openHistory(row) {
+    setAccountFile(null);
+    setBatch(row.id);
+    setView({ change: "auto", sheet: "", nis: "" });
+    setKind(row.kind);
+    setFile(null);
+    setPage(1);
+    setCommitKey(crypto.randomUUID());
+    setError("");
+    setStep(2);
+  }
+  async function removeHistory() {
+    const { message } = await api(`/imports/${deletingHistory.id}`, { method: "DELETE" });
+    if (batch === deletingHistory.id) reset();
+    setDeletingHistory(null);
+    setHistoryNotice(message);
+    if (historyPage > 1 && history.data?.data.length === 1)
+      setHistoryPage((previous) => previous - 1);
+    history.reload();
   }
   if (documentChoices.some((choice) => choice.id === kind))
     return <BulkDocuments type={kind} onBack={reset} />;
@@ -732,6 +755,16 @@ function ImportPanel() {
           <Clock size={16} className="text-primary" />
           Riwayat impor saya
         </h2>
+        {historyNotice && <p role="status" className="text-sm">{historyNotice}</p>}
+        {deletingHistory && (
+          <DeleteConfirmationDialog
+            title="Hapus riwayat impor?"
+            description={`Riwayat ${names[deletingHistory.kind] || deletingHistory.kind} beserta baris pratinjaunya akan dihapus secara permanen.`}
+            confirmLabel="Hapus riwayat"
+            onCancel={() => setDeletingHistory(null)}
+            onDelete={removeHistory}
+          />
+        )}
         <ApiState {...history} retry={history.reload}>
           {history.data && (
             <div className="rounded-xl border border-border bg-card p-4">
@@ -749,26 +782,35 @@ function ImportPanel() {
                     label: "Waktu",
                     render: (v) => new Date(v).toLocaleString("id-ID"),
                   },
+                  {
+                    key: "actions",
+                    label: "Tindakan",
+                    render: (_value, row) => (
+                      <div className="flex items-center gap-2">
+                        <button type="button" className="btn-secondary" disabled={busy} onClick={() => openHistory(row)}>
+                          Lihat
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-action text-danger hover:bg-danger-light hover:text-danger"
+                          title={row.status === "processing" ? "Impor masih diproses" : "Hapus riwayat"}
+                          aria-label={`Hapus riwayat ${names[row.kind] || row.kind}, ${new Date(row.created_at).toLocaleString("id-ID")}`}
+                          disabled={busy || row.status === "processing"}
+                          onClick={() => {
+                            setHistoryNotice("");
+                            setDeletingHistory(row);
+                          }}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                    ),
+                  },
                 ]}
                 page={historyPage}
                 total={history.data.total}
                 limit={10}
                 onPage={setHistoryPage}
-                onSelect={
-                  busy
-                    ? undefined
-                    : (r) => {
-                        setAccountFile(null);
-                        setBatch(r.id);
-                        setView({ change: "auto", sheet: "", nis: "" });
-                        setKind(r.kind);
-                        setFile(null);
-                        setPage(1);
-                        setCommitKey(crypto.randomUUID());
-                        setError("");
-                        setStep(2);
-                      }
-                }
               />
             </div>
           )}
