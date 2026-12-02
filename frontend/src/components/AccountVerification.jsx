@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { api } from "../services/api";
-export default function AccountVerification({ onVerified, run, busy }) {
+export default function AccountVerification({
+  onVerified,
+  run,
+  busy,
+  description = "Konfirmasi kata sandi untuk mengubah akun.",
+}) {
   const [showPassword, setShowPassword] = useState(false);
   async function reauth(e) {
     e.preventDefault();
@@ -14,7 +19,7 @@ export default function AccountVerification({ onVerified, run, busy }) {
         body,
       });
       form.reset();
-      onVerified(startedAt + result.valid_for_ms);
+      await onVerified(startedAt + result.valid_for_ms);
     });
   }
   return (
@@ -25,7 +30,7 @@ export default function AccountVerification({ onVerified, run, busy }) {
       <div className="min-w-40 flex-1">
         <h3 className="font-semibold text-primary">Verifikasi identitas</h3>
         <p className="text-xs text-text-secondary">
-          Konfirmasi kata sandi untuk mengubah akun.
+          {description}
         </p>
       </div>
       <div className="relative w-full sm:w-48">

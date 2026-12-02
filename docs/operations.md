@@ -30,6 +30,8 @@ Perintah operator menerbitkan kata sandi sementara dan mencabut sesi pengelola. 
 
 ## Backup dan restore
 
+Untuk mengaktifkan unduhan akun awal dari riwayat impor, isi `IMPORT_ACCOUNTS_ENCRYPTION_KEY` di backend dengan 32 byte acak dalam format heksadesimal. File akun tersimpan dalam bentuk terenkripsi sampai riwayat impornya dihapus. Pengelola yang menjalankan impor perlu memverifikasi kata sandinya sebelum mengunduh dari riwayat. Simpan kunci di pengelola rahasia dan gunakan kunci yang sama saat memulihkan aplikasi dari backup.
+
 Jalankan harian dalam job terpisah. Sediakan PostgreSQL CLI seversi dengan server. Pada Windows, set `PG_DUMP`/`PG_RESTORE` ke path executable bila tidak ada di PATH. Gunakan credential operator backup, `BACKUP_DATABASE_URL`, konfigurasi storage sumber, serta `BACKUP_ENCRYPTION_KEY` base64 32 byte yang disimpan terpisah dari hasil backup.
 
 ```sh

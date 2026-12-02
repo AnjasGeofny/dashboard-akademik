@@ -16,6 +16,9 @@ export function getConfig(env = process.env) {
   const storage = bucketStorage(env);
   if (production && !storage)
     throw new Error("Storage privat wajib dikonfigurasi untuk produksi.");
+  const exportKey = env.IMPORT_ACCOUNTS_ENCRYPTION_KEY;
+  if (exportKey && !/^[a-f\d]{64}$/i.test(exportKey))
+    throw new Error("IMPORT_ACCOUNTS_ENCRYPTION_KEY harus berisi 64 digit heksadesimal.");
   return {
     production,
     origin,
@@ -24,6 +27,7 @@ export function getConfig(env = process.env) {
     trustProxy: env.TRUST_PROXY === "1" ? 1 : false,
     cspReportOnly: env.CSP_REPORT_ONLY === "true",
     storage,
+    importAccountsKey: exportKey ? Buffer.from(exportKey, "hex") : null,
     allowImports: env.ALLOW_IMPORTS !== "false",
     limits: {
       loginAccount: positive("RATE_LOGIN_ACCOUNT", 5),

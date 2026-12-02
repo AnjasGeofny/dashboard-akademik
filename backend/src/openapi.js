@@ -206,6 +206,10 @@ paths["/imports/{id}"] = {
 paths["/imports/{id}/errors"] = {
   get: operation("Unduh laporan error CSV", "management", null, [pathId]),
 };
+paths["/imports/{id}/accounts"] = {
+  post: operation("Unduh arsip akun impor (verifikasi ulang)", "management", null, [pathId, csrf]),
+};
+paths["/imports/{id}/accounts"].post.responses[410] = error;
 paths["/imports/{id}/commit"] = {
   post: operation(
     "Commit atomik; 409 bila preview kedaluwarsa atau revisi berubah",

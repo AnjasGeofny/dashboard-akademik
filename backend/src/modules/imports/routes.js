@@ -8,9 +8,10 @@ import Papa from "papaparse";
 import { templates, safeCell, academicSheets, downloadableKinds } from "./templates.js";
 import { validateRows, requireTemplate } from "./service.js";
 import { transaction, audit } from "../../db/pool.js";
-import { management, limit } from "../../middleware/security.js";
+import { management, limit, recentAuth } from "../../middleware/security.js";
 import { id, pageQuery } from "../academic/models.js";
 import { fail } from "../../errors.js";
+import { decryptAccountExport, encryptAccountExport } from "./account-export.js";
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0 },
@@ -225,8 +226,10 @@ export function importRoutes(db, config) {
     const {
       rows: [batch],
     } = await db.query(
-      "SELECT * FROM import_batches WHERE id=$1 AND user_id=$2",
-      [batchId, req.user.id],
+      `SELECT b.*, ($3::boolean AND EXISTS (
+        SELECT 1 FROM import_account_exports WHERE batch_id=b.id
+      )) AS account_export_available FROM import_batches b WHERE b.id=$1 AND b.user_id=$2`,
+      [batchId, req.user.id, Boolean(config.importAccountsKey)],
     );
     if (!batch) fail(404, "NOT_FOUND", "Impor tidak ditemukan.");
     const { sheet = "", nis = "", change = "" } = req.query;
@@ -285,6 +288,25 @@ export function importRoutes(db, config) {
           ]),
         ]),
     );
+  });
+  r.post("/:id/accounts", recentAuth, async (req, res) => {
+    const batchId = id.parse(req.params.id);
+    const { rows: [file] } = await db.query(
+      `SELECT e.encrypted_xlsx FROM import_account_exports e
+       JOIN import_batches b ON b.id=e.batch_id
+       WHERE e.batch_id=$1 AND b.user_id=$2 AND b.status='committed'`,
+      [batchId, req.user.id],
+    );
+    if (!file || !config.importAccountsKey)
+      fail(404, "EXPORT_UNAVAILABLE", "File akun tidak tersedia.");
+    let accountFile;
+    try {
+      accountFile = decryptAccountExport(config.importAccountsKey, batchId, file.encrypted_xlsx);
+    } catch {
+      fail(410, "EXPORT_UNAVAILABLE", "File akun sudah tidak bisa dibuka.");
+    }
+    await audit(db, req.user.id, "import_accounts_downloaded", "import_batches", batchId, null, true);
+    res.json({ accounts_xlsx: accountFile.toString("base64") });
   });
   r.post("/:id/commit", async (req, res) => {
     if (!config.allowImports)
@@ -382,9 +404,14 @@ export function importRoutes(db, config) {
           column.width = 28;
           column.numFmt = "@";
         });
-        accountFile = Buffer.from(await workbook.xlsx.writeBuffer()).toString(
-          "base64",
-        );
+        const bytes = Buffer.from(await workbook.xlsx.writeBuffer());
+        accountFile = bytes.toString("base64");
+        if (config.importAccountsKey) {
+          await c.query(
+            "INSERT INTO import_account_exports(batch_id,encrypted_xlsx) VALUES ($1,$2)",
+            [batch.id, encryptAccountExport(config.importAccountsKey, batch.id, bytes)],
+          );
+        }
         batch.result.accounts_created = accounts.length;
       }
       await c.query("UPDATE data_revision SET revision=revision+1 WHERE id=1");

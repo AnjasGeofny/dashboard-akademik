@@ -287,7 +287,10 @@ export function documentResponses(paths) {
     "/imports/{id}",
     "get",
     object({
-      batch,
+      batch: object({
+        ...batch.properties,
+        account_export_available: { type: "boolean" },
+      }),
       columns: array(string),
       status: string,
       summary: object({ total: integer, students: integer, roster: integer, grades: integer, attendance: integer }),
@@ -302,6 +305,12 @@ export function documentResponses(paths) {
       page: integer,
       limit: integer,
     }),
+  );
+  returns(
+    paths,
+    "/imports/{id}/accounts",
+    "post",
+    object({ accounts_xlsx: string }),
   );
   returns(
     paths,

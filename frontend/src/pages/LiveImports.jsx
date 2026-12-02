@@ -26,6 +26,7 @@ import ApiState from "../components/ApiState";
 import ServerTable from "../components/ServerTable";
 import RecordPagination from "../components/RecordPagination";
 import DeleteConfirmationDialog from "../components/DeleteConfirmationDialog";
+import ImportAccountDownload from "../components/ImportAccountDownload";
 import { getImportRowCount } from "../utils/importSummary";
 
 const documentChoices = [
@@ -508,41 +509,12 @@ function ImportPanel() {
                     Dashboard akan membaca data terbaru.
                   </p>
                   {stage.result?.accounts_created > 0 && (
-                    <div className="mt-4 space-y-2">
-                      <p>
-                        {stage.result.accounts_created} akun siswa baru aktif.
-                      </p>
-                      {accountFile && (
-                        <>
-                          <p className="text-sm text-text-secondary">
-                            Unduh sebelum meninggalkan halaman ini. Bagikan
-                            hanya data milik masing-masing siswa.
-                          </p>
-                          <button
-                            className="btn-secondary"
-                            onClick={() => {
-                              const bytes = Uint8Array.from(
-                                atob(accountFile),
-                                (c) => c.charCodeAt(0),
-                              );
-                              const url = URL.createObjectURL(
-                                new Blob([bytes], {
-                                  type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                }),
-                              );
-                              const link = document.createElement("a");
-                              link.href = url;
-                              link.download = "Akun_Siswa_Baru.xlsx";
-                              link.click();
-                              setAccountFile(null);
-                              setTimeout(() => URL.revokeObjectURL(url), 10000);
-                            }}
-                          >
-                            Unduh daftar akun baru
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    <ImportAccountDownload
+                      key={stage.id}
+                      batch={stage}
+                      accountFile={accountFile}
+                      onDownloaded={() => setAccountFile(null)}
+                    />
                   )}
                   <button
                     className="btn-primary mt-6 gap-2 text-xs"

@@ -63,6 +63,7 @@ test(
         trustProxy: false,
         cspReportOnly: false,
         allowImports: true,
+        importAccountsKey: randomBytes(32),
         limits: { write: 200, upload: 20 },
       };
       let signs = 0;
@@ -869,6 +870,27 @@ test(
           }
           assert.equal(passwords.size, 400);
           assert.equal(issued.getCell("A2").text, "001000");
+          const archived = await manager.get("/imports/" + batch);
+          assert.equal(archived.body.batch.account_export_available, true);
+          const downloader = client();
+          await login(downloader, "admin");
+          const downloadPath = "/imports/" + batch + "/accounts";
+          assert.equal((await downloader.post(downloadPath)).body.error.code, "REAUTH_REQUIRED");
+          const download = await manager.post(downloadPath);
+          assert.equal(download.status, 200);
+          assert.equal(download.headers["cache-control"], "no-store");
+          assert.equal(download.body.accounts_xlsx, saved.body.accounts_xlsx);
+          const otherDownloader = client();
+          await login(otherDownloader, "pengelola-baru");
+          assert.equal((await otherDownloader.post("/auth/reauthenticate", { password })).status, 200);
+          assert.equal((await otherDownloader.post(downloadPath)).status, 404);
+          await db.query(
+            "UPDATE import_batches SET expires_at=now()-interval '2 days' WHERE id=$1",
+            [batch],
+          );
+          await owner.query("SELECT app.clean_operational_data()");
+          assert.equal((await manager.post(downloadPath)).body.accounts_xlsx, saved.body.accounts_xlsx);
+          assert.equal((await manager.get("/imports/" + batch)).body.batch.account_export_available, true);
           assert.equal(
             (await commit(batch, commitKey)).body.accounts_xlsx,
             undefined,
@@ -1015,6 +1037,8 @@ test(
           assert.equal((await removeHistory(manager, batch)).status, 200);
           assert.equal((await manager.get("/imports/" + batch)).status, 404);
           assert.equal((await db.query("SELECT 1 FROM import_rows WHERE batch_id=$1", [batch])).rowCount, 0);
+          assert.equal((await db.query("SELECT 1 FROM import_account_exports WHERE batch_id=$1", [batch])).rowCount, 0);
+          assert.equal((await manager.post(downloadPath)).status, 404);
           const savedAfter = (await manager.get("/analytics/students/" + example.id + "?semester_id=" + next)).body;
           assert.equal(savedAfter.subjects[0].score, 0);
           assert.equal(savedAfter.attendance_summary.hadir, 80);
