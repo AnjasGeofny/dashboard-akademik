@@ -18,6 +18,35 @@ dist
 dist-ssr
 *.local
 
+# Peralatan AI dan laporan audit lokal
+/.agents/
+/.codex/
+/.opencode/
+/anti-slop/
+/opencode.json
+/skills-lock.json
+
+# Kredensial, cadangan PostgreSQL, dan hasil ekspor lokal
+.aws/
+.pgpass
+pgpass.conf
+*.key
+*.p12
+*.pfx
+*.pem
+*.dump
+*.backup
+/outputs/
+
+# Tangkapan layar dan salinan panduan lokal yang memuat tampilan data
+/docs/screenshot/
+/docs/buku-panduan/
+/docs/Buku-Panduan-Pengguna-SIMONAKA.docx
+/docs/Buku-Panduan-Pengguna-SIMONAKA.pdf
+/docs/Panduan Pengelola SIMONAKA.docx
+~$*
+~WRL*.tmp
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
